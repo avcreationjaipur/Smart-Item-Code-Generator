@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AV Creation – Smart Item Code System</title>
+<style>
+/* =========================================================
+   AV Creation – Smart Item Code System
+   Theme: Dark Green / Rose Pink / White
+   ========================================================= */
+:root{
+  --g9:#0b2e22; --g8:#0f3d2e; --g7:#145240; --g6:#1c6b53; --g1:#e6f1ec;
+  --r5:#d9738f; --r4:#e8a0b4; --r1:#fbe9ee;
+  --ink:#1b2a24; --muted:#5f6f68; --line:#dbe5e0; --bg:#f4f7f5;
+  --err:#c0392b; --ok:#1c8a5a; --warn:#b7791f;
+  --radius:14px; --shadow:0 8px 24px rgba(11,46,34,.08);
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.45;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- App shell ---------- */
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
+.side{background:linear-gradient(180deg,var(--g9),var(--g8));color:#d6e8e0;position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 12px;z-index:40}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 18px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:8px}
+.logo{width:42px;height:42px;border-radius:12px;background:var(--r4);color:var(--g9);display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:17px;flex:none}
+.brand b{display:block;font-family:var(--serif);font-size:19px;color:#fff}
+.brand small{font-size:11px;opacity:.75}
+.nav .sec{font-size:11px;opacity:.55;margin:16px 12px 6px;letter-spacing:.5px}
+.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#d6e8e0;text-decoration:none;font-size:14px;transition:background .2s,color .2s}
+.nav a::before{content:"";width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);flex:none;transition:background .2s}
+.nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav a.active{background:rgba(232,160,180,.16);color:#fff;box-shadow:inset 3px 0 0 var(--r4)}
+.nav a.active::before{background:var(--r4)}
+.nav a .pin{margin-left:auto;font-size:10px;background:rgba(232,160,180,.25);color:var(--r4);padding:1px 6px;border-radius:6px}
+.side .foot{margin-top:18px;padding:12px;font-size:11px;opacity:.6}
+
+.main{display:flex;flex-direction:column;min-height:100vh}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.topbar h1{font-family:var(--serif);font-size:20px;color:var(--g8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-btn{display:none;background:var(--g1);border:none;border-radius:10px;width:42px;height:42px;cursor:pointer;flex:none}
+.menu-btn span{display:block;width:18px;height:2px;background:var(--g8);margin:4px auto;border-radius:2px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.quickscan{width:230px;font-family:var(--mono);letter-spacing:1px;text-transform:uppercase}
+.chip{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--g1);color:var(--g8);white-space:nowrap;cursor:pointer;border:none;font-weight:600}
+.chip.ok{background:#e3f5ec;color:var(--ok)}.chip.err{background:#fdecea;color:var(--err)}.chip.busy{background:#fff4dd;color:var(--warn)}
+.chip.unlocked{background:var(--r1);color:#a3405d}
+.scrim{display:none}
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:0;width:270px;transform:translateX(-100%);transition:transform .25s}
+  body.nav-open .side{transform:none;box-shadow:10px 0 30px rgba(0,0,0,.3)}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35}
+  .menu-btn{display:block}
+  .topbar{padding:10px 14px}
+  .quickscan{display:none}
+}
+
+/* ---------- Pages ---------- */
+.page{display:none;padding:24px;max-width:1200px;width:100%}
+.page.active{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.page{padding:14px}}
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;margin-bottom:18px}
+.card h2{font-family:var(--serif);font-size:18px;color:var(--g8);margin-bottom:4px}
+.card h3{font-size:14px;color:var(--g7);margin:16px 0 8px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* ---------- Forms ---------- */
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fields.f3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.fields,.fields.f3{grid-template-columns:minmax(0,1fr)}}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--g7);margin-bottom:6px}
+.field label small{color:var(--muted);font-weight:400}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fbfdfc;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g6);box-shadow:0 0 0 4px rgba(28,107,83,.12);background:#fff}
+input[readonly]{background:var(--g1);color:var(--g8);font-weight:700;letter-spacing:2px;font-family:var(--mono)}
+input.invalid{border-color:var(--err)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--g6);vertical-align:middle}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.rupee{position:relative}.rupee span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+.rupee input{padding-left:27px}
+.hint{font-size:12px;color:var(--muted);margin-top:5px;min-height:16px}
+.hint.err{color:var(--err)}
+.codein{font-family:var(--mono);font-size:18px;letter-spacing:2px;text-transform:uppercase}
+
+/* ---------- Buttons ---------- */
+.btn{font:inherit;font-weight:600;font-size:14px;border:none;border-radius:10px;padding:10px 15px;min-height:42px;cursor:pointer;transition:transform .1s,box-shadow .2s,background .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+a.btn{text-decoration:none}
+.btn:focus-visible{outline:3px solid var(--r4);outline-offset:2px}
+.btn-primary{background:linear-gradient(120deg,var(--g8),var(--g6));color:#fff;box-shadow:0 6px 16px rgba(15,61,46,.25)}
+.btn-big{width:100%;padding:15px;font-size:16px;letter-spacing:1px;margin-top:16px}
+.btn-rose{background:var(--r5);color:#fff}.btn-rose:hover{background:#c95f7c}
+.btn-ghost{background:var(--g1);color:var(--g8)}.btn-ghost:hover{background:#d6e9e0}
+.btn-outline{background:#fff;color:var(--g8);border:1.5px solid var(--line)}.btn-outline:hover{border-color:var(--g6)}
+.btn-danger{background:#fdecea;color:var(--err)}
+.btn-sm{padding:6px 10px;min-height:34px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:560px){.actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- Result display ---------- */
+.result{margin-top:18px;border-radius:14px;background:linear-gradient(135deg,var(--g9),var(--g7));color:#fff;padding:20px;text-align:center}
+.result .lab{font-size:12px;opacity:.75}
+.code-big{font-family:var(--mono);font-size:clamp(22px,4.4vw,40px);font-weight:800;letter-spacing:3px;margin:6px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.code-big{font-size:clamp(18px,6vw,28px);letter-spacing:1px}}
+.code-big.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.85);opacity:.3}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.code-big.empty{opacity:.35;font-size:22px}
+.segments{display:flex;justify-content:center;flex-wrap:wrap;gap:6px}
+.seg{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 9px;font-size:11px}
+.seg b{display:block;font-family:var(--mono);font-size:15px;color:var(--r4)}
+
+/* ---------- Messages ---------- */
+.msg{margin-top:12px;padding:10px 14px;border-radius:10px;font-size:14px;display:none}
+.msg.show{display:block;animation:rise .3s ease}
+.msg.error{background:#fdecea;color:var(--err);border:1px solid #f5c6c0}
+.msg.success{background:#e8f6ef;color:var(--ok);border:1px solid #bfe5d1}
+.msg.info{background:#fff8e6;color:#7a5a12;border:1px solid #f1dfae}
+.msg ul{margin-left:18px}
+
+/* ---------- Tables ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:var(--g1);color:var(--g8);font-size:12px;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.mono{font-family:var(--mono);white-space:nowrap}
+td.num,th.num{text-align:right}
+.kv td:first-child{width:42%;color:var(--muted);font-weight:600}
+.kv tr.hl td{background:var(--r1);color:var(--g9);font-weight:700;font-size:16px}
+.chip-code{display:inline-block;font-family:var(--mono);font-weight:700;background:var(--r1);color:#a3405d;padding:2px 8px;border-radius:6px;letter-spacing:1px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}
+.tag.in{background:#e3f5ec;color:var(--ok)}.tag.out{background:#fdecea;color:var(--err)}
+.del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:4px 8px;border-radius:6px}
+.del:hover{color:var(--err);background:#fdecea}
+.empty-row td{text-align:center;color:var(--muted);padding:22px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--err);font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px 3px 8.5em;text-align:left}.stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8em;color:var(--muted);font-size:12px}.stack td:empty{display:none}.stack td.num{text-align:left}}
+
+/* ---------- Dashboard ---------- */
+.stat{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--r1)}
+.stat small{display:block;color:var(--muted);font-size:12px;font-weight:600;position:relative;z-index:1}
+.stat b{display:block;font-size:30px;color:var(--g8);font-family:var(--serif);margin-top:4px;position:relative;z-index:1}
+.stat span{font-size:12px;color:var(--muted);position:relative;z-index:1}
+.stat.dark{background:linear-gradient(135deg,var(--g9),var(--g7))}.stat.dark small,.stat.dark span{color:#cfe3da}.stat.dark b{color:#fff}
+.stat.dark::after{background:rgba(232,160,180,.25)}
+.bars .bar{display:grid;grid-template-columns:110px minmax(0,1fr) 54px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.bars .track{height:12px;background:var(--g1);border-radius:6px;overflow:hidden}
+.bars .fill{height:100%;background:linear-gradient(90deg,var(--g6),var(--r5));border-radius:6px;transition:width .6s}
+.feed li{list-style:none;display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed li:last-child{border:none}.feed .when{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.notice{background:var(--r1);border:1px solid #f3c8d4;color:#8e3550;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* ---------- Stock ---------- */
+.mode{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.mode button{font:inherit;font-weight:800;font-size:16px;padding:12px;border:none;background:#fff;color:var(--muted);cursor:pointer;letter-spacing:1px}
+.mode button.on.in{background:var(--ok);color:#fff}.mode button.on.out{background:var(--err);color:#fff}
+.scanbox{font-family:var(--mono);font-size:22px;letter-spacing:2px;text-transform:uppercase;padding:14px;border-width:2px}
+.infocard{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:14px;display:none}
+.infocard.show{display:block;animation:rise .3s}
+.bigstock{font-size:34px;font-family:var(--serif);color:var(--g8);font-weight:700}
+
+/* ---------- Labels ---------- */
+.preview-stage{background:repeating-conic-gradient(#eef3f0 0% 25%,#fff 0% 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;justify-content:center;align-items:center;min-height:220px;overflow:auto}
+.preview-zoom{transform-origin:center;display:flex;gap:0}
+.preset-list td:first-child{width:40px}
+.printpanel{display:none;margin-top:18px;border:2px solid var(--r4);border-radius:14px;padding:16px;background:#fffafb}
+.printpanel.show{display:block;animation:rise .35s ease}
+.pp-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:700px){.pp-grid{grid-template-columns:minmax(0,1fr)}}
+.preview-stage.small{min-height:160px;padding:14px}
+.star{background:none;border:none;font-size:20px;cursor:pointer;color:#c9d6cf;line-height:1}
+.star.on{color:var(--r5)}
+.warnline{font-size:12px;color:var(--warn);margin-top:8px;min-height:16px}
+
+/* Label markup (shared by preview and print) */
+.lbl{background:#fff;color:#000;overflow:hidden;display:flex;flex:none;font-family:Arial,Helvetica,sans-serif}
+.lbl-in{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4mm}
+.lbl .t{white-space:nowrap;overflow:hidden;max-width:100%;line-height:1.15;text-align:center}
+.lbl .t.b{font-weight:700}
+.lbl .t.code{font-weight:700;letter-spacing:.3mm}
+.lbl svg{display:block;flex:none}
+.lbl .bcrow{align-self:stretch;flex:none;line-height:0}
+
+/* ---------- BLACKSMITH chart ---------- */
+.bs-chart{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+@media(max-width:560px){.bs-chart{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.bs{border-radius:10px;overflow:hidden;text-align:center;border:1px solid var(--line)}
+.bs .n{background:var(--g8);color:#fff;font-weight:700;padding:8px 0}
+.bs .l{background:var(--r1);color:#a3405d;font-family:var(--mono);font-weight:800;font-size:20px;padding:8px 0}
+.word{text-align:center;margin-top:14px;font-family:var(--mono);letter-spacing:8px;color:var(--g7);font-weight:700;font-size:18px}
+.lockcard{text-align:center;padding:40px 20px}
+.lockcard .lk{width:64px;height:64px;border-radius:50%;background:var(--r1);margin:0 auto 14px;display:grid;place-items:center}
+
+/* ---------- Modal / toast ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(11,46,34,.45);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal-bg.show{display:flex;animation:rise .2s}
+.modal{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal h3{font-family:var(--serif);color:var(--g8);font-size:18px;margin-bottom:8px}
+.modal .mbody{font-size:14px;color:var(--ink);margin-bottom:16px}
+.modal .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);background:var(--g9);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .3s;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:70;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.steps{margin-left:20px;font-size:14px}.steps li{margin:6px 0}
+code.k{font-family:var(--mono);background:var(--g1);padding:1px 6px;border-radius:5px;font-size:13px}
+
+/* ---------- Sign-in ---------- */
+.login{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:radial-gradient(circle at 80% 10%,rgba(232,160,180,.35),transparent 45%),linear-gradient(140deg,var(--g9),var(--g7))}
+body.authed .login{display:none}
+body:not(.authed) .app{display:none}
+.login-card{background:#fff;border-radius:20px;box-shadow:0 30px 60px rgba(0,0,0,.35);width:100%;max-width:400px;padding:30px 26px;animation:rise .4s ease}
+.login-card .logo{width:58px;height:58px;font-size:22px;border-radius:16px;margin:0 auto 12px}
+.login-card h1{font-family:var(--serif);color:var(--g8);text-align:center;font-size:26px}
+.login-card .sub{text-align:center}
+.pw{position:relative}.pw input{padding-right:70px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:var(--g1);color:var(--g8);font:inherit;font-size:12px;font-weight:600;border-radius:8px;padding:6px 10px;cursor:pointer}
+
+/* ---------- Printing: only the label sheet is printed ---------- */
+#printArea{display:none}
+@media print{
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  .pp{display:flex;align-items:flex-start;overflow:hidden;break-after:page;page-break-after:always}
+  .pp:last-child{break-after:auto;page-break-after:auto}
+  .lbl{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<style id="printPageStyle"></style>
+</head>
+<body>
+
+<!-- ================= SIGN-IN ================= -->
+<div class="login" id="login">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="logo">AV</div>
+    <h1 id="loginShop">AV Creation</h1>
+    <p class="sub">Smart Item Code System · please sign in</p>
+    <div class="field"><label for="loginId">User ID (mobile number)</label><input id="loginId" name="username" autocomplete="username" inputmode="numeric" placeholder="10-digit mobile number"></div>
+    <div class="field" style="margin-top:12px"><label for="loginPw">Password</label>
+      <div class="pw"><input id="loginPw" name="password" type="password" autocomplete="current-password" placeholder="Password"><button type="button" id="loginShow">Show</button></div></div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="loginRemember" checked> Keep me signed in on this device</label>
+    <button class="btn btn-primary btn-big" type="submit">SIGN IN</button>
+    <div class="msg error" id="loginErr"></div>
+  </form>
+</div>
+
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo">AV</div>
+      <div><b id="sideShop">AV Creation</b><small>Smart Item Code System</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">All coding runs on this device. Cloud sync is optional (Settings &amp; Sync).</div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <!-- ================= TOP BAR ================= -->
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="top-right">
+        <input class="quickscan" id="quickScan" placeholder="Scan / type code" autocomplete="off" spellcheck="false" aria-label="Scan or type an item code">
+        <button class="chip" id="lockChip" title="PIN lock">Locked</button>
+        <button class="chip" id="syncChip" title="Sync status">Local only</button>
+        <button class="chip" id="signOut" title="Sign out">Sign out</button>
+      </div>
+    </header>
+
+    <!-- ================= DASHBOARD ================= -->
+    <section class="page" id="page-dashboard">
+      <div class="notice" id="pinNotice" style="display:none">
+        <span>Your PIN is still the default <b>1234</b>. Please change it in Settings &amp; Sync.</span>
+        <a class="btn btn-sm btn-rose" href="#settings">Change PIN</a>
+      </div>
+      <div class="g4" style="margin-bottom:18px">
+        <div class="stat dark"><small>Saved item codes</small><b id="stCodes">0</b><span id="stCodesSub">—</span></div>
+        <div class="stat"><small>Pieces in stock</small><b id="stPieces">0</b><span id="stPiecesSub">—</span></div>
+        <div class="stat"><small>Today stock in / out</small><b id="stToday">0 / 0</b><span>pieces</span></div>
+        <div class="stat"><small>Stock value (last rate)</small><b id="stValue">₹0</b><span id="stValueSub">at last rate</span></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <h2>Stock by item</h2>
+          <p class="sub">Pieces currently in stock for each item name.</p>
+          <div class="bars" id="dashBars"></div>
+        </div>
+        <div class="card">
+          <h2>Recent activity</h2>
+          <p class="sub">Latest codes created and stock movements.</p>
+          <ul class="feed" id="dashFeed"></ul>
+        </div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <h2>Quick actions</h2>
+          <p class="sub">Jump straight to the job you need.</p>
+          <div class="qa">
+            <a class="btn btn-primary" href="#generate">Generate code</a>
+            <a class="btn btn-rose" href="#stock">Stock in / out</a>
+            <a class="btn btn-ghost" href="#bulk">Bulk print</a>
+            <a class="btn btn-ghost" href="#decode">Decode code</a>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Cloud sync</h2>
+          <p class="sub" id="dashSyncText">Not connected. Data is saved on this device only.</p>
+          <div class="row"><button class="btn btn-ghost btn-sm" id="dashSyncBtn">Sync now</button><a class="btn btn-outline btn-sm" href="#settings">Sync settings</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= GENERATE ================= -->
+    <section class="page" id="page-generate">
+      <div class="card">
+        <h2>Generate Item Code</h2>
+        <p class="sub">Every generated code is saved automatically. No separators are ever added.</p>
+        <div class="fields">
+          <div class="field"><label for="gItem">1. Item Name</label><select id="gItem"></select></div>
+          <div class="field"><label for="gCode">2. Item Code <small>(auto)</small></label><input id="gCode" readonly tabindex="-1"></div>
+          <div class="field"><label for="gMonth">3. Month</label><select id="gMonth"></select></div>
+          <div class="field"><label for="gYear">4. Year</label><select id="gYear"></select></div>
+          <div class="field">
+            <label for="gSerial">5. Serial Number <small>(1–5 digits, next one fills itself)</small></label>
+            <input id="gSerial" inputmode="numeric" maxlength="5" placeholder="e.g. 12 or 012" autocomplete="off">
+            <div class="hint" id="gSerialHint">Type it the way you want: 7, 12, 012 or 00012.</div>
+          </div>
+          <div class="field">
+            <label for="gRate">6. Last Rate (₹)</label>
+            <div class="rupee"><span>₹</span><input id="gRate" inputmode="numeric" maxlength="9" placeholder="e.g. 500" autocomplete="off"></div>
+            <div class="hint" id="gRateHint">Hidden as: —</div>
+          </div>
+          <div class="field">
+            <label for="gMrp">MRP (₹) <small>(prints on label only, not in code)</small></label>
+            <div class="rupee"><span>₹</span><input id="gMrp" inputmode="decimal" maxlength="10" placeholder="e.g. 999" autocomplete="off"></div>
+          </div>
+          <div class="field">
+            <label for="gQty">Opening stock <small>(pieces, optional)</small></label>
+            <input id="gQty" inputmode="numeric" maxlength="6" placeholder="0" autocomplete="off">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-big" id="gGenerate">GENERATE ITEM CODE</button>
+        <div class="msg error" id="gError"></div>
+        <div class="result">
+          <div class="lab">Generated Item Code</div>
+          <div class="code-big empty" id="gOut">— — —</div>
+          <div class="segments" id="gSegs"></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-rose" id="gCopy" disabled>Copy Code</button>
+          <button class="btn btn-outline" id="gReset">Reset</button>
+          <button class="btn btn-ghost" id="gAnother">Generate Another</button>
+          <button class="btn btn-ghost" id="gPrint" disabled>Print Label</button>
+        </div>
+
+        <!-- Print panel: appears right here after a code is generated -->
+        <div class="printpanel" id="gPrintPanel">
+          <h3 style="margin-top:0">Print label</h3>
+          <div class="pp-grid">
+            <div class="preview-stage small"><div class="preview-zoom" id="gPreview"></div></div>
+            <div>
+              <div class="field"><label for="gPreset">Label size</label><select id="gPreset"></select></div>
+              <div class="field" style="margin-top:10px"><label for="gCopies">Number of labels</label><input id="gCopies" inputmode="numeric" maxlength="4" value="1" autocomplete="off"></div>
+              <button class="btn btn-primary btn-big" id="gPrintNow" style="margin-top:12px">PRINT LABEL</button>
+              <div class="hint" id="gPrintHint">MRP shows on the label only if the MRP line is on in Label &amp; Barcode Settings.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DECODE ================= -->
+    <section class="page" id="page-decode">
+      <div class="card">
+        <h2>Decode Item Code</h2>
+        <p class="sub">Type, paste or scan a code. It decodes as you type.</p>
+        <div class="row" style="flex-wrap:nowrap">
+          <input id="dInput" class="codein" placeholder="SHT03260125HH" autocomplete="off" spellcheck="false">
+          <button class="btn btn-rose" id="dBtn">Decode</button>
+        </div>
+        <div class="msg error" id="dError"></div>
+        <div class="tbl-wrap" id="dWrap" style="margin-top:16px;display:none"><table class="kv"><tbody id="dBody"></tbody></table></div>
+        <div class="row" style="margin-top:12px" id="dActions"></div>
+      </div>
+    </section>
+
+    <!-- ================= STOCK ================= -->
+    <section class="page" id="page-stock">
+      <div class="g2">
+        <div class="card">
+          <h2>Stock In / Out</h2>
+          <p class="sub">Choose In or Out, then scan the label or type the code and press Enter.</p>
+          <div class="mode" id="sMode">
+            <button class="in on" data-m="IN">STOCK IN</button>
+            <button class="out" data-m="OUT">STOCK OUT</button>
+          </div>
+          <div class="field" style="margin-top:14px">
+            <label for="sCode">Item code</label>
+            <input id="sCode" class="scanbox" placeholder="Scan here" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="fields" style="margin-top:10px">
+            <div class="field"><label for="sQty">Quantity</label><input id="sQty" inputmode="numeric" value="1" maxlength="6"></div>
+            <div class="field"><label for="sNote">Note <small>(optional)</small></label><input id="sNote" placeholder="e.g. Bill 245" maxlength="60"></div>
+          </div>
+          <label class="check" style="margin-top:12px"><input type="checkbox" id="sAuto"> Fast scan mode: save quantity 1 on every scan</label>
+          <button class="btn btn-primary btn-big" id="sSave">SAVE STOCK IN</button>
+          <div class="msg" id="sMsg"></div>
+          <div class="infocard" id="sInfo"></div>
+        </div>
+        <div class="card">
+          <h2>Recent movements</h2>
+          <p class="sub">Latest stock in and out. Use × to undo a wrong entry.</p>
+          <div class="tbl-wrap"><table class="stack"><thead><tr><th>Type</th><th>Code</th><th class="num">Qty</th><th>When</th><th></th></tr></thead><tbody id="sMoves"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Current stock</h2>
+        <div class="row" style="margin:10px 0 14px">
+          <input id="sSearch" placeholder="Search code or item" style="max-width:280px">
+          <select id="sFilter" style="max-width:200px"></select>
+          <label class="check"><input type="checkbox" id="sOnlyIn" checked> Only items in stock</label>
+          <button class="btn btn-outline btn-sm" id="sExport" style="margin-left:auto">Export CSV</button>
+        </div>
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th class="num">In</th><th class="num">Out</th><th class="num">Stock</th></tr></thead><tbody id="sTable"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ================= BULK PRINT ================= -->
+    <section class="page" id="page-bulk">
+      <div class="card">
+        <h2>Bulk Print</h2>
+        <p class="sub">Create a run of serial numbers with the same item, month, year and rate, save them all and print their labels together.</p>
+        <div class="fields f3">
+          <div class="field"><label for="bMode">What to print</label>
+            <select id="bMode"><option value="range">A run of serials (e.g. 001 to 010)</option><option value="single">One serial, many labels</option></select></div>
+          <div class="field"><label for="bItem">Item Name</label><select id="bItem"></select></div>
+          <div class="field"><label for="bMonth">Month</label><select id="bMonth"></select></div>
+          <div class="field"><label for="bYear">Year</label><select id="bYear"></select></div>
+          <div class="field"><label for="bFrom" id="bFromLabel">Serial from</label><input id="bFrom" inputmode="numeric" maxlength="5" placeholder="001"></div>
+          <div class="field" id="bToField"><label for="bTo">Serial to</label><input id="bTo" inputmode="numeric" maxlength="5" placeholder="010"></div>
+          <div class="field"><label for="bRate">Last Rate (₹)</label><div class="rupee"><span>₹</span><input id="bRate" inputmode="numeric" maxlength="9" placeholder="500"></div></div>
+          <div class="field"><label for="bMrp">MRP (₹) <small>(label only)</small></label><div class="rupee"><span>₹</span><input id="bMrp" inputmode="decimal" maxlength="10" placeholder="999"></div></div>
+          <div class="field"><label for="bCopies" id="bCopiesLabel">Labels per code</label><input id="bCopies" inputmode="numeric" maxlength="4" value="1"></div>
+          <div class="field"><label for="bPreset">Label size</label><select id="bPreset"></select></div>
+          <div class="field" style="align-self:end"><label class="check"><input type="checkbox" id="bStock"> Also add stock in (labels = pieces)</label></div>
+        </div>
+        <p class="hint" id="bHint">The serial keeps the digits you type: from 1 gives 1, 2 … 10; from 001 gives 001, 002 … 010.</p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn btn-ghost" id="bPreview">Preview list</button>
+          <button class="btn btn-outline" id="bSaveOnly">Save codes only</button>
+          <button class="btn btn-primary" id="bGo">Save &amp; print labels</button>
+          <button class="btn btn-outline" id="bReset" style="margin-left:auto">Clear / Reset</button>
+        </div>
+        <div class="msg" id="bMsg"></div>
+        <div class="tbl-wrap" style="margin-top:14px;display:none" id="bListWrap"><table class="stack"><thead><tr><th>#</th><th>Code</th><th>Serial</th><th>Status</th></tr></thead><tbody id="bList"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ================= SAVED CODES ================= -->
+    <section class="page" id="page-records">
+      <div class="card">
+        <h2>Saved Codes</h2>
+        <p class="sub">Every code you have generated. Search, reprint labels, check stock or delete.</p>
+        <div class="row" style="margin-bottom:14px">
+          <input id="rSearch" placeholder="Search code, item or serial" style="max-width:280px">
+          <select id="rFilter" style="max-width:200px"></select>
+          <div class="row" style="margin-left:auto">
+            <label for="rCopies" style="font-size:13px;color:var(--muted)">Copies</label>
+            <input id="rCopies" inputmode="numeric" value="1" maxlength="4" style="width:70px">
+            <button class="btn btn-primary btn-sm" id="rPrintSel" disabled>Print selected (0)</button>
+            <button class="btn btn-outline btn-sm" id="rExport">Export CSV</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th><input type="checkbox" id="rAll" aria-label="Select all"></th><th>Code</th><th>Item</th><th>Month / Year</th><th>Serial</th><th>Rate</th><th>MRP</th><th class="num">Stock</th><th>Created</th><th></th></tr></thead><tbody id="rTable"></tbody></table></div>
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn btn-ghost btn-sm" id="rMore" style="display:none">Show more</button></div>
+      </div>
+    </section>
+
+    <!-- ================= LABEL SETTINGS ================= -->
+    <section class="page" id="page-labels">
+      <div class="g2">
+        <div>
+          <div class="card">
+            <h2>Label size</h2>
+            <p class="sub">Pick the size of the labels loaded in the printer. The starred size is used by default. Max print width on the TVS LP 46 Dlite is 108 mm.</p>
+            <div class="tbl-wrap"><table class="preset-list"><thead><tr><th>Default</th><th>Size</th><th>Across</th><th></th></tr></thead><tbody id="lPresets"></tbody></table></div>
+            <h3>Add your own size</h3>
+            <div class="fields f3">
+              <div class="field"><label for="pW">Width (mm)</label><input id="pW" inputmode="decimal" placeholder="50"></div>
+              <div class="field"><label for="pH">Height (mm)</label><input id="pH" inputmode="decimal" placeholder="25"></div>
+              <div class="field"><label for="pCols">Labels across</label><select id="pCols"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+              <div class="field"><label for="pGap">Gap between (mm)</label><input id="pGap" inputmode="decimal" value="2"></div>
+              <div class="field"><label for="pMargin">Side margin (mm)</label><input id="pMargin" inputmode="decimal" value="0"></div>
+              <div class="field" style="align-self:end"><button class="btn btn-primary" id="pAdd" style="width:100%">Add size</button></div>
+            </div>
+            <div class="msg error" id="pErr"></div>
+          </div>
+          <div class="card">
+            <h2>What prints on the label</h2>
+            <p class="sub">Turn each line on or off and set its size in points. The actual rate is never printed. MRP prints only when the code has an MRP saved.</p>
+            <div class="tbl-wrap"><table><thead><tr><th>Show</th><th>Line</th><th>Text</th><th>Size (pt)</th></tr></thead><tbody id="lContent"></tbody></table></div>
+            <p class="hint" style="margin-top:8px">Extra lines can use: <code class="k">{ITEM}</code> <code class="k">{CODE}</code> <code class="k">{MONTH}</code> <code class="k">{MONTHNAME}</code> <code class="k">{YEAR}</code> <code class="k">{SERIAL}</code> <code class="k">{SHOP}</code> <code class="k">{MRP}</code></p>
+          </div>
+          <div class="card">
+            <h2>Barcode settings</h2>
+            <p class="sub">Code 128 barcode. Bar width follows the printer's 203 dpi dots (1 dot = 0.125 mm) so every scanner reads it cleanly.</p>
+            <div class="fields">
+              <div class="field"><label for="lModule">Bar width</label>
+                <select id="lModule"><option value="0">Auto (widest that fits)</option><option value="1">1 dot – 0.125 mm (thin)</option><option value="2">2 dots – 0.25 mm (recommended)</option><option value="3">3 dots – 0.375 mm</option><option value="4">4 dots – 0.5 mm</option></select></div>
+              <div class="field"><label for="lBarH">Barcode height (mm) <small>0 = auto</small></label><input id="lBarH" inputmode="decimal" value="0"></div>
+              <div class="field"><label for="lPad">Inner padding (mm)</label><input id="lPad" inputmode="decimal" value="1.5"></div>
+              <div class="field"><label for="lOffX">Move right / left (mm)</label><input id="lOffX" inputmode="decimal" value="0"></div>
+              <div class="field"><label for="lOffY">Move down / up (mm)</label><input id="lOffY" inputmode="decimal" value="0"></div>
+              <div class="field" style="align-self:end"><label class="check"><input type="checkbox" id="lBorder"> Print border (for alignment)</label></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="position:sticky;top:80px">
+            <h2>Live preview</h2>
+            <p class="sub" id="lPrevInfo">—</p>
+            <div class="field" style="margin-bottom:12px"><label for="lPrevPreset">Preview size</label><select id="lPrevPreset"></select></div>
+            <div class="preview-stage"><div class="preview-zoom" id="lPreview"></div></div>
+            <div class="warnline" id="lWarn"></div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn btn-primary" id="lTest">Test print</button>
+              <button class="btn btn-outline" id="lResetCfg">Restore defaults</button>
+            </div>
+            <h3>Printer setup (one time)</h3>
+            <ol class="steps">
+              <li>Install the TVS LP 46 Dlite Windows driver from the TVS website.</li>
+              <li>In the driver's <b>Printing Preferences</b>, create a stock with the page size shown above, and choose <b>Thermal Transfer</b> (ribbon).</li>
+              <li>In Chrome's print window pick the TVS printer, set <b>Margins: None</b>, <b>Scale: Default</b>, and turn off <b>Headers and footers</b>.</li>
+              <li>Use <b>Test print</b> with the border on, and adjust Move right/down until it sits centred.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= BLACKSMITH CHART (PIN) ================= -->
+    <section class="page" id="page-chart">
+      <div class="card" id="chartLocked">
+        <div class="lockcard">
+          <div class="lk"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a3405d" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+          <h2>BLACKSMITH Rate Chart is locked</h2>
+          <p class="sub">Enter your PIN to see the secret rate chart.</p>
+          <button class="btn btn-rose" id="chartUnlock">Enter PIN</button>
+        </div>
+      </div>
+      <div class="card" id="chartOpen" style="display:none">
+        <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>BLACKSMITH Rate Chart</h2><button class="btn btn-outline btn-sm" id="chartLock">Lock now</button></div>
+        <div class="bs-chart" id="bsChart"></div>
+        <div class="word">B L A C K S M I T H</div>
+        <div class="msg info show" style="margin-top:16px">Rule: the <b>first digit</b> of the rate always stays a number. Only the remaining digits are converted. ₹500 → 5HH · ₹240 → 2CH · ₹2501 → 2KHB</div>
+        <h3>Try a rate</h3>
+        <div class="row"><div class="rupee" style="max-width:200px"><span>₹</span><input id="chartTry" inputmode="numeric" placeholder="500"></div><b id="chartTryOut" class="chip-code" style="font-size:18px">—</b></div>
+      </div>
+    </section>
+
+    <!-- ================= ITEM MASTER ================= -->
+    <section class="page" id="page-items">
+      <div class="card">
+        <h2>Item Name Master</h2>
+        <p class="sub">Item names and their three-letter codes. Changes sync to every connected device.</p>
+        <div class="tbl-wrap"><table><thead><tr><th>Item Name</th><th>Code</th><th class="num">Saved codes</th><th></th></tr></thead><tbody id="iTable"></tbody></table></div>
+        <h3>Add item</h3>
+        <div class="row" style="flex-wrap:wrap">
+          <input id="iName" placeholder="Item name (e.g. Saree)" maxlength="30" style="max-width:260px">
+          <input id="iCode" class="codein" placeholder="SAR" maxlength="3" style="max-width:120px;font-size:16px">
+          <button class="btn btn-primary" id="iAdd">+ Add item</button>
+          <button class="btn btn-outline" id="iRestore">Add missing default items</button>
+        </div>
+        <div class="msg error" id="iErr"></div>
+      </div>
+    </section>
+
+    <!-- ================= TEST CASES ================= -->
+    <section class="page" id="page-tests">
+      <div class="card">
+        <h2>Sample Test Cases</h2>
+        <p class="sub">Each case is generated, then decoded back with the same logic, and its barcode is checked.</p>
+        <button class="btn btn-ghost btn-sm" id="tRun">Run tests again</button>
+        <p style="margin:12px 0;font-weight:600" id="tSummary"></p>
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Input</th><th>Expected</th><th>Generated</th><th>Decoded back</th><th>Barcode</th><th>Result</th></tr></thead><tbody id="tBody"></tbody></table></div>
+        <p class="hint" style="margin-top:10px">The last three cases check 2-, 5- and 1-digit serial numbers. Two codes in the original brief had an extra digit: JNS112511104TH is tested as JNS11251041TH, and JKT122601015HH as JKT12260105HH.</p>
+      </div>
+    </section>
+
+    <!-- ================= RATE CODE CHECKS ================= -->
+    <section class="page" id="page-ratechecks">
+      <div class="card">
+        <h2>Rate Code Checks</h2>
+        <p class="sub">Every example rate is encoded with BLACKSMITH and decoded back.</p>
+        <p style="margin:12px 0;font-weight:600" id="rcSummary"></p>
+        <div class="tbl-wrap"><table class="stack"><thead><tr><th>Rate</th><th>Expected</th><th>Encoded</th><th>Decoded</th><th>Result</th></tr></thead><tbody id="rcBody"></tbody></table></div>
+        <p class="hint" style="margin-top:10px">Two rates in the original brief broke the chart: ₹185 is 1IK (not 1SK, since 8 = I), and ₹2501 is 2KHB (not 2HHB, since 5 = K).</p>
+      </div>
+    </section>
+
+    <!-- ================= SETTINGS & SYNC ================= -->
+    <section class="page" id="page-settings">
+      <div class="g2">
+        <div>
+          <div class="card">
+            <h2>Shop details</h2>
+            <div class="fields">
+              <div class="field"><label for="stShop">Shop / brand name <small>(prints on labels)</small></label><input id="stShop" maxlength="40"></div>
+              <div class="field"><label for="stDevice">This device's name</label><input id="stDevice" maxlength="30" placeholder="e.g. Counter PC"></div>
+            </div>
+            <button class="btn btn-primary" id="stSaveShop" style="margin-top:12px">Save</button>
+          </div>
+          <div class="card">
+            <h2>Sign-in ID &amp; password</h2>
+            <p class="sub">Used on the sign-in page of every device. A change reaches other devices when they sync.</p>
+            <div class="fields">
+              <div class="field"><label for="lgOld">Current password</label><input id="lgOld" type="password" autocomplete="current-password"></div>
+              <div class="field"><label for="lgId">New user ID</label><input id="lgId" autocomplete="username" maxlength="30"></div>
+              <div class="field"><label for="lgNew">New password <small>(6 or more characters)</small></label><input id="lgNew" type="password" autocomplete="new-password" maxlength="40"></div>
+            </div>
+            <button class="btn btn-rose" id="lgSave" style="margin-top:12px">Change sign-in</button>
+            <div class="msg" id="lgMsg"></div>
+          </div>
+          <div class="card">
+            <h2>PIN lock</h2>
+            <p class="sub">The PIN protects the BLACKSMITH chart, and the actual rates if you turn that on below.</p>
+            <div class="fields">
+              <div class="field"><label for="pinOld">Current PIN</label><input id="pinOld" type="password" inputmode="numeric" maxlength="8"></div>
+              <div class="field"><label for="pinNew">New PIN <small>(4–8 digits)</small></label><input id="pinNew" type="password" inputmode="numeric" maxlength="8"></div>
+            </div>
+            <button class="btn btn-rose" id="pinSave" style="margin-top:12px">Change PIN</button>
+            <div class="msg" id="pinMsg"></div>
+            <h3>Options</h3>
+            <label class="check"><input type="checkbox" id="stHideRates"> Hide actual rates everywhere until PIN is entered</label>
+            <div class="field" style="margin-top:12px;max-width:240px"><label for="stAutoLock">Lock again after (minutes)</label><input id="stAutoLock" inputmode="numeric" maxlength="3"></div>
+          </div>
+          <div class="card">
+            <h2>Backup</h2>
+            <p class="sub">Keep a copy of everything. Excel can open the CSV files.</p>
+            <div class="row">
+              <button class="btn btn-ghost" id="bkJson">Download full backup</button>
+              <label class="btn btn-outline" for="bkFile">Restore from backup</label>
+              <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+              <button class="btn btn-outline" id="bkCsv">Saved codes CSV</button>
+              <button class="btn btn-outline" id="bkMoves">Stock movements CSV</button>
+            </div>
+            <div class="msg" id="bkMsg"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Cloud sync (Google Sheet)</h2>
+            <p class="sub">Connect a free Google Sheet so every computer and mobile shares the same codes, stock and settings.</p>
+            <div id="syncUrlField" class="field"><label for="syUrl">Web app URL</label><input id="syUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></div>
+            <div id="syGsNote" class="msg success" style="display:none">This page is running from your Google web app, so it is already linked to your Sheet. Just enter the sync key.</div>
+            <div class="field" style="margin-top:12px"><label for="syKey">Sync key</label><input id="syKey" type="password" placeholder="Same key as in Code.gs" autocomplete="off"></div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn btn-primary" id="syConnect">Connect &amp; sync</button>
+              <button class="btn btn-ghost" id="sySync">Sync now</button>
+              <button class="btn btn-outline" id="syOff">Disconnect</button>
+            </div>
+            <div class="msg" id="syMsg"></div>
+            <p class="hint" id="syStatus" style="margin-top:10px"></p>
+            <h3>One-time setup</h3>
+            <ol class="steps">
+              <li>Open <b>sheets.google.com</b> and create a blank sheet named <b>AV Creation Data</b>.</li>
+              <li>Menu <b>Extensions → Apps Script</b>. Delete what is there and paste all of <b>Code.gs</b>. Change <code class="k">SYNC_KEY</code> to your own secret.</li>
+              <li>Click <b>+ → HTML</b>, name the file <b>Index</b>, and paste this whole HTML file into it.</li>
+              <li><b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Allow the permissions.</li>
+              <li>Copy the web app URL. Paste it above with your sync key on the printing computer.</li>
+              <li>On mobile and other devices just open that same URL in Chrome and enter the sync key.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <h2>Danger zone</h2>
+            <p class="sub">Clears the data stored on this device only. Data in the Google Sheet is not touched.</p>
+            <button class="btn btn-danger" id="stWipe">Clear this device's data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg"><div class="modal" role="dialog" aria-modal="true"><h3 id="mTitle"></h3><div class="mbody" id="mBody"></div><div class="row" id="mBtns"></div></div></div>
+<div class="toast" id="toast"></div>
+<!-- Label sheet that is printed -->
+<div id="printArea"></div>
+
+<script>
+/* =========================================================
+   PART 1 — CORE CODING LOGIC
+   One set of rules used by the generator, decoder, stock,
+   bulk print and tests.
+   ========================================================= */
+const DIGIT_TO_LETTER = { '0':'H','1':'B','2':'L','3':'A','4':'C','5':'K','6':'S','7':'M','8':'I','9':'T' };
+const LETTER_TO_DIGIT = Object.fromEntries(Object.entries(DIGIT_TO_LETTER).map(([d, l]) => [l, d]));
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DEFAULT_ITEMS = [
+  { name:'Shirt', code:'SHT' }, { name:'Jacket', code:'JKT' }, { name:'Kurti', code:'KRT' }, { name:'Jeans', code:'JNS' },
+  { name:'Odhani', code:'ODH' }, { name:'Lehenga', code:'LHG' }, { name:'Fabric', code:'FAB' }, { name:'Blouse', code:'BLS' }
+];
+/* ITEM(3 letters) MONTH(2) YEAR(2) SERIAL(1–5 digits) RATE(first digit 1-9, then BLACKSMITH letters)
+   The serial ends where the letters start, minus one digit: that last digit is the rate's first digit.
+   So the rate always needs at least one letter, which means a rate of ₹10 or more. */
+const CODE_PATTERN = /^([A-Z]{3})(\d{2})(\d{2})(\d{1,5})([1-9][HBLACKSMIT]+)$/;
+const SERIAL_MAX_DIGITS = 5;
+
+const pad = (v, n) => String(v).padStart(n, '0');
+const isValidRate = r => /^[1-9]\d+$/.test(String(r ?? '').trim());      // ₹10 or more
+const isValidSerial = s => new RegExp('^\\d{1,' + SERIAL_MAX_DIGITS + '}$').test(String(s ?? '').trim());
+
+/** ₹500 -> "5HH": first digit stays a number, the rest become BLACKSMITH letters. */
+function encodeRate(rate) {
+  const s = String(rate).trim();
+  if (!isValidRate(s)) throw new Error('Rate must be a whole number of ₹10 or more (e.g. 500).');
+  return s[0] + s.slice(1).split('').map(d => DIGIT_TO_LETTER[d]).join('');
+}
+/** "5HH" -> 500 */
+function decodeRate(rateCode) {
+  const s = String(rateCode).trim().toUpperCase();
+  if (!/^[1-9][HBLACKSMIT]*$/.test(s)) throw new Error('Rate code must be one digit (1–9) followed only by BLACKSMITH letters.');
+  return Number(s[0] + s.slice(1).split('').map(l => LETTER_TO_DIGIT[l]).join(''));
+}
+
+/** Build a code. year may be 2026 or 26. Returns {ok, code, parts} or {ok:false, errors}. */
+function generateCode(p) {
+  const errors = [];
+  const itemCode = String(p.itemCode || '').trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(itemCode)) errors.push('Item code must be exactly 3 letters.');
+  const m = Number(p.month);
+  if (!Number.isInteger(m) || m < 1 || m > 12) errors.push('Month must be between 01 and 12.');
+  const yRaw = String(p.year || '').trim();
+  let yy = '';
+  if (/^\d{4}$/.test(yRaw)) yy = yRaw.slice(2);
+  else if (/^\d{2}$/.test(yRaw)) yy = yRaw;
+  else errors.push('Year must be 2 digits (or a 4-digit year such as 2026).');
+  // The serial is used exactly as typed: 12, 012 and 00012 are all allowed (1–5 digits).
+  const serial = String(p.serial ?? '').trim();
+  if (!isValidSerial(serial)) errors.push(`Serial number must be 1 to ${SERIAL_MAX_DIGITS} digits (e.g. 12, 012 or 00012).`);
+  let rateCode = '';
+  if (!isValidRate(p.rate)) errors.push('Rate must be a whole number of ₹10 or more (e.g. 500).');
+  else rateCode = encodeRate(p.rate);
+  if (errors.length) return { ok:false, errors };
+  const mm = pad(m, 2);
+  return { ok:true, code: itemCode + mm + yy + serial + rateCode,
+           parts:{ itemCode, month:mm, year:yy, serial, rateCode, rate:Number(String(p.rate).trim()) } };
+}
+
+/** Decode a code. Returns {ok, data} or {ok:false, errors}. */
+function decodeCode(input, items) {
+  const raw = String(input ?? '');
+  if (!raw.trim()) return { ok:false, errors:['Please enter an item code.'] };
+  if (/\s/.test(raw)) return { ok:false, errors:['Spaces are not allowed in an item code.'] };
+  if (/[-–—_\/.,]/.test(raw)) return { ok:false, errors:['Hyphens and separators are not allowed in an item code.'] };
+  const code = raw.toUpperCase();
+  const match = CODE_PATTERN.exec(code);
+  if (!match) {
+    let e;
+    if (!/^[A-Z]{3}/.test(code)) e = 'The first 3 characters must be letters (item code).';
+    else if (!/^[A-Z]{3}\d{4}/.test(code)) e = 'After the item code there must be 4 digits: month (2) and year (2).';
+    else {
+      const [, digits, letters] = /^(\d*)(.*)$/.exec(code.slice(7));
+      if (digits.length < 2) e = 'The serial number and the rate are missing after the month and year.';
+      else if (digits.length > SERIAL_MAX_DIGITS + 1) e = `The serial number can have at most ${SERIAL_MAX_DIGITS} digits.`;
+      else if (!letters) e = 'The rate code letters are missing at the end (the rate must be ₹10 or more).';
+      else if (digits.endsWith('0')) e = `The rate code "0${letters}" must start with a digit 1–9.`;
+      else e = `The rate code "${digits.slice(-1)}${letters}" is not valid: after the first digit, only BLACKSMITH letters (B L A C K S M I T H) are allowed.`;
+    }
+    return { ok:false, errors:[e] };
+  }
+  const [, itemCode, mm, yy, serial, rateCode] = match;
+  const m = Number(mm);
+  if (m < 1 || m > 12) return { ok:false, errors:[`Month "${mm}" is not valid. It must be between 01 and 12.`] };
+  const item = (items || []).find(i => i.code === itemCode);
+  return { ok:true, data:{ code, itemCode, itemName: item ? item.name : null, month:mm, monthName:MONTH_NAMES[m - 1],
+           year:yy, fullYear:2000 + Number(yy), serial, rateCode, rate:decodeRate(rateCode) } };
+}
+
+/* =========================================================
+   PART 2 — CODE 128 BARCODE
+   Auto-switches between set B (letters) and set C (digit
+   pairs) to keep the barcode as short as possible.
+   ========================================================= */
+const C128 = ['212222','222122','222221','121223','121322','131222','122213','122312','132212','221213','221312','231212','112232','122132','122231','113222','123122','123221','223211','221132','221231','213212','223112','312131','311222','321122','321221','312212','322112','322211','212123','212321','232121','111323','131123','131321','112313','132113','132311','211313','231113','231311','112133','112331','132131','113123','113321','133121','313121','211331','231131','213113','213311','213131','311123','311321','331121','312113','312311','332111','314111','221411','431111','111224','111422','121124','121421','141122','141221','112214','112412','122114','122411','142112','142211','241211','221114','413111','241112','134111','111242','121142','121241','114212','124112','124211','411212','421112','421211','212141','214121','412121','111143','111341','131141','114113','114311','411113','411311','113141','114131','311141','411131','211412','211214','211232','2331112'];
+
+/** Text -> list of Code 128 symbol values (start, data, checksum, stop). */
+function code128Values(text) {
+  const n = text.length, vals = [];
+  for (let i = 0; i < n; i++) { const c = text.charCodeAt(i); if (c < 32 || c > 126) throw new Error('Barcode supports plain letters and digits only.'); }
+  let set = null, i = 0;
+  const isD = k => k < n && text.charCodeAt(k) >= 48 && text.charCodeAt(k) <= 57;
+  const ensure = s => { if (set === s) return; vals.push(set === null ? (s === 'B' ? 104 : 105) : (s === 'B' ? 100 : 99)); set = s; };
+  while (i < n) {
+    let run = 0; while (isD(i + run)) run++;
+    const edge = i === 0 || i + run === n;
+    if (run >= (edge ? 4 : 6)) {
+      if (run % 2) { ensure('B'); vals.push(text.charCodeAt(i) - 32); i++; run--; }
+      ensure('C');
+      for (let k = 0; k < run; k += 2) { vals.push(Number(text.substr(i, 2))); i += 2; }
+    } else { ensure('B'); vals.push(text.charCodeAt(i) - 32); i++; }
+  }
+  let sum = vals[0];
+  for (let k = 1; k < vals.length; k++) sum += vals[k] * k;
+  vals.push(sum % 103, 106);
+  return vals;
+}
+/** Bar/space widths (in modules) for the text. */
+function code128Widths(text) { return code128Values(text).map(v => C128[v]).join('').split('').map(Number); }
+
+/** Read widths back into text (used by the self-test so a bad barcode is caught). */
+function code128Read(widths) {
+  const syms = [];
+  for (let i = 0; i < widths.length;) {
+    const len = (widths.length - i === 7) ? 7 : 6;
+    const p = widths.slice(i, i + len).join(''); const v = C128.indexOf(p);
+    if (v < 0) return null; syms.push(v); i += len;
+  }
+  if (syms.pop() !== 106) return null;
+  const chk = syms.pop(); let sum = syms[0];
+  for (let k = 1; k < syms.length; k++) sum += syms[k] * k;
+  if (sum % 103 !== chk) return null;
+  let set = syms[0] === 105 ? 'C' : syms[0] === 104 ? 'B' : null, out = '';
+  if (!set) return null;
+  for (const v of syms.slice(1)) {
+    if (v === 99) set = 'C'; else if (v === 100) set = 'B';
+    else out += set === 'C' ? pad(v, 2) : String.fromCharCode(v + 32);
+  }
+  return out;
+}
+
+/** Barcode as an SVG sized in millimetres. x = one module in mm. */
+function barcodeSVG(text, xMm, hMm) {
+  const w = code128Widths(text); const total = w.reduce((a, b) => a + b, 0);
+  // One blank module on each side so the outer bars are never clipped by the box edge.
+  let x = 1, rects = '';
+  w.forEach((bw, k) => { if (k % 2 === 0) rects += `<rect x="${x}" y="0" width="${bw}" height="10"/>`; x += bw; });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${((total + 2) * xMm).toFixed(3)}mm" height="${hMm.toFixed(2)}mm" viewBox="0 0 ${total + 2} 10" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000">${rects}</svg>`;
+}
+
+/* =========================================================
+   PART 3 — TEST CASES
+   ========================================================= */
+const TEST_CASES = [
+  { itemCode:'SHT', month:3,  year:2026, serial:'012', rate:500, expected:'SHT03260125HH', name:'Shirt' },
+  { itemCode:'KRT', month:8,  year:2026, serial:'089', rate:240, expected:'KRT08260892CH', name:'Kurti' },
+  { itemCode:'JNS', month:11, year:2025, serial:'104', rate:190, expected:'JNS11251041TH', name:'Jeans' },
+  { itemCode:'JKT', month:12, year:2026, serial:'010', rate:500, expected:'JKT12260105HH', name:'Jacket' },
+  { itemCode:'SHT', month:3,  year:2026, serial:'12',    rate:500,  expected:'SHT0326125HH',    name:'Shirt' },     // 2-digit serial
+  { itemCode:'KRT', month:8,  year:2026, serial:'12345', rate:240,  expected:'KRT0826123452CH', name:'Kurti' },     // 5-digit serial
+  { itemCode:'FAB', month:1,  year:2027, serial:'7',     rate:1500, expected:'FAB012771KHH',    name:'Fabric' }     // 1-digit serial
+];
+const RATE_CASES = [
+  { rate:500, expected:'5HH' }, { rate:240, expected:'2CH' }, { rate:190, expected:'1TH' }, { rate:125, expected:'1LK' },
+  { rate:185, expected:'1IK' }, { rate:2501, expected:'2KHB' }, { rate:1500, expected:'1KHH' }
+];
+function runCodeTests() {
+  return TEST_CASES.map(t => {
+    const g = generateCode(t);
+    const d = g.ok ? decodeCode(g.code, DEFAULT_ITEMS) : { ok:false };
+    const decodedOk = d.ok && d.data.itemCode === t.itemCode && Number(d.data.month) === t.month &&
+      d.data.fullYear === t.year && d.data.serial === t.serial && d.data.rate === t.rate;
+    let bcOk = false; try { bcOk = g.ok && code128Read(code128Widths(g.code)) === g.code; } catch (e) {}
+    return { t, g, d, bcOk, pass: g.ok && g.code === t.expected && decodedOk && bcOk };
+  });
+}
+function runRateTests() {
+  return RATE_CASES.map(t => { const enc = encodeRate(t.rate), dec = decodeRate(enc); return { t, enc, dec, pass: enc === t.expected && dec === t.rate }; });
+}
+
+/* For command-line testing with Node.js */
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { encodeRate, decodeRate, generateCode, decodeCode, code128Values, code128Widths, code128Read, runCodeTests, runRateTests, DEFAULT_ITEMS };
+}
+
+/* =========================================================
+   PART 4 — APP (browser only)
+   ========================================================= */
+if (typeof document !== 'undefined') {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const formatINR = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+const num = (v, d = 0) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; };
+const int = (v, d = 0) => { const x = parseInt(v, 10); return Number.isFinite(x) ? x : d; };
+const nowISO = () => new Date().toISOString();
+const fmtWhen = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); };
+const isToday = iso => { const d = new Date(iso), t = new Date(); return d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth() && d.getDate() === t.getDate(); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* SHA-256 (used for the sign-in password, so the password itself is never stored in this file). */
+function sha256(str) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const bytes = Array.from(new TextEncoder().encode(str)), bitLen = bytes.length * 8;
+  bytes.push(0x80); while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bitLen >>> (i * 8)) & 255);
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const r = (x, n) => (x >>> n) | (x << (32 - n)), W = new Array(64);
+  for (let o = 0; o < bytes.length; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = (bytes[o + i * 4] << 24) | (bytes[o + i * 4 + 1] << 16) | (bytes[o + i * 4 + 2] << 8) | bytes[o + i * 4 + 3];
+    for (let i = 16; i < 64; i++) { const s0 = r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3), s1 = r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10); W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H = H.map((v, i) => (v + [a, b, c, d, e, f, g, h][i]) | 0);
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const loginHashOf = (id, pw) => sha256('avc-login|' + String(id).trim() + '|' + pw);
+
+/* Simple PIN hash. This is a shop-floor lock, not bank-grade security. */
+function hashPin(pin) { let h = 5381; const s = 'avc:' + pin; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(16); }
+
+/* ---------------- Label sizes ---------------- */
+const BUILTIN_PRESETS = [
+  { id:'b50x25',   w:50,  h:25,  cols:1, gap:0, margin:0 },
+  { id:'b38x25x2', w:38,  h:25,  cols:2, gap:2, margin:1 },
+  { id:'b50x25x2', w:50,  h:25,  cols:2, gap:2, margin:1 },
+  { id:'b33x22x3', w:33,  h:22,  cols:3, gap:2, margin:1 },
+  { id:'b50x38',   w:50,  h:38,  cols:1, gap:0, margin:0 },
+  { id:'b60x40',   w:60,  h:40,  cols:1, gap:0, margin:0 },
+  { id:'b75x50',   w:75,  h:50,  cols:1, gap:0, margin:0 },
+  { id:'b100x50',  w:100, h:50,  cols:1, gap:0, margin:0 },
+  { id:'b100x75',  w:100, h:75,  cols:1, gap:0, margin:0 },
+  { id:'b100x150', w:100, h:150, cols:1, gap:0, margin:0 }
+];
+const presetName = p => `${p.w} × ${p.h} mm`;
+const presetPageW = p => +(p.margin * 2 + p.cols * p.w + (p.cols - 1) * p.gap).toFixed(2);
+
+const DEFAULT_LABEL = {
+  shop:{ show:true, font:8 }, item:{ show:true, font:7 }, code:{ show:true, font:8 }, mrp:{ show:true, text:'MRP ₹', font:9 },
+  line1:{ show:false, text:'', font:7 }, line2:{ show:false, text:'', font:7 },
+  module:0, barH:0, pad:1.5, offX:0, offY:0, border:false
+};
+const DEFAULT_SETTINGS = {
+  shopName:'AV Creation', pinHash:hashPin('1234'), hideRates:false, autoLock:5,
+  loginId:'9887773095', loginHash:'d5395f5aca07c7a78cf2e201b46e9e13622b23ec86388e72a9275749ca6f4f63',
+  customPresets:[], defaultPreset:'b50x25', label:DEFAULT_LABEL
+};
+
+/* =========================================================
+   DATA STORE + CLOUD SYNC
+   Data lives in this browser and, when connected, in a
+   Google Sheet. Every change is queued and sent to the
+   Sheet; then the full Sheet is read back so all devices
+   end up with the same data.
+   ========================================================= */
+const LS_DATA = 'avc_data_v2', LS_QUEUE = 'avc_queue_v2', LS_LOCAL = 'avc_local_v2';
+const TABLE_KEY = { Items:'code', Records:'code', Stock:'id', Settings:'key' };
+const GS_MODE = typeof google !== 'undefined' && google.script && google.script.run;  // running inside the Google web app
+let DB = { items:[], records:[], stock:[], settings:{} };
+let QUEUE = [];
+let LOCAL = { syncUrl:'', syncKey:'', deviceName:'', lastSync:0, lastError:'' };
+let unlockedUntil = 0;
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function persist() { lsSet(LS_DATA, DB); lsSet(LS_QUEUE, QUEUE); }
+function saveLocal() { lsSet(LS_LOCAL, LOCAL); }
+
+function loadAll() {
+  const d = lsGet(LS_DATA);
+  if (d && d.items) DB = { items:d.items || [], records:d.records || [], stock:d.stock || [], settings:d.settings || {} };
+  QUEUE = lsGet(LS_QUEUE) || [];
+  LOCAL = Object.assign(LOCAL, lsGet(LS_LOCAL) || {});
+  if (!LOCAL.deviceName) { LOCAL.deviceName = 'Device-' + Math.random().toString(36).slice(2, 6).toUpperCase(); saveLocal(); }
+  if (!DB.items.length) {
+    // carry over the item list from the first version of the calculator, if any
+    const old = lsGet('avcreation_item_master_v1');
+    DB.items = (Array.isArray(old) && old.length ? old : DEFAULT_ITEMS).map(i => ({ code:i.code, name:i.name }));
+    persist();
+  }
+}
+
+const getSetting = k => (DB.settings[k] !== undefined ? DB.settings[k] : DEFAULT_SETTINGS[k]);
+function getLabelCfg() { const c = getSetting('label') || {}; const d = DEFAULT_LABEL; return {
+  shop:{ ...d.shop, ...c.shop }, item:{ ...d.item, ...c.item }, code:{ ...d.code, ...c.code }, mrp:{ ...d.mrp, ...c.mrp },
+  line1:{ ...d.line1, ...c.line1 }, line2:{ ...d.line2, ...c.line2 },
+  module:c.module ?? d.module, barH:c.barH ?? d.barH, pad:c.pad ?? d.pad, offX:c.offX ?? d.offX, offY:c.offY ?? d.offY, border:!!c.border }; }
+
+/* ---- Changes: update local data, queue for the Sheet, refresh the screen ---- */
+function queueOp(op) { QUEUE.push(op); persist(); scheduleSync(); refreshAll(); }
+function applyOpLocal(op) {
+  const map = { Items:'items', Records:'records', Stock:'stock' };
+  if (op.table === 'Settings') {
+    if (op.op === 'upsert') { try { DB.settings[op.row.key] = JSON.parse(op.row.value); } catch (e) {} }
+    else delete DB.settings[op.key];
+    return;
+  }
+  const arr = DB[map[op.table]], k = TABLE_KEY[op.table];
+  const idx = arr.findIndex(r => r[k] === (op.op === 'upsert' ? op.row[k] : op.key));
+  if (op.op === 'upsert') { if (idx >= 0) arr[idx] = op.row; else arr.push(op.row); }
+  else if (idx >= 0) arr.splice(idx, 1);
+}
+function change(op) { applyOpLocal(op); queueOp(op); }
+const setSetting = (key, value) => change({ op:'upsert', table:'Settings', row:{ key, value:JSON.stringify(value) } });
+const upsertItem = row => change({ op:'upsert', table:'Items', row });
+const deleteItem = code => change({ op:'delete', table:'Items', key:code });
+const saveRecord = row => change({ op:'upsert', table:'Records', row });
+const deleteRecord = code => change({ op:'delete', table:'Records', key:code });
+const addMove = row => change({ op:'upsert', table:'Stock', row });
+const deleteMove = id => change({ op:'delete', table:'Stock', key:id });
+
+/* ---- Talking to the Google Sheet ---- */
+function syncConfigured() { return !!LOCAL.syncKey && (GS_MODE || !!LOCAL.syncUrl); }
+function callBackend(action, payload = {}) {
+  const req = { action, key:LOCAL.syncKey, device:LOCAL.deviceName, ...payload };
+  const check = res => { if (!res || !res.ok) throw new Error((res && res.error) || 'No answer from the Sheet'); return res.data; };
+  if (GS_MODE) return new Promise((resolve, reject) => google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).api(req)).then(check);
+  return fetch(LOCAL.syncUrl, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(req) })
+    .then(r => { if (!r.ok) throw new Error('Sheet replied ' + r.status); return r.json(); }).then(check);
+}
+/* Sheets store everything as text: bring numbers and zero-padding back. */
+function normalize(all) {
+  return {
+    items:(all.Items || []).filter(r => r.code).map(r => ({ code:String(r.code).toUpperCase(), name:String(r.name) })),
+    records:(all.Records || []).filter(r => r.code).map(r => ({ code:r.code, itemCode:r.itemCode, itemName:r.itemName,
+      month:pad(r.month, 2), year:pad(r.year, 2), serial:String(r.serial), rate:num(r.rate), rateCode:r.rateCode, mrp:r.mrp === '' || r.mrp == null ? '' : num(r.mrp),
+      createdAt:r.createdAt, device:r.device })),
+    stock:(all.Stock || []).filter(r => r.id).map(r => ({ id:r.id, code:r.code, type:r.type === 'OUT' ? 'OUT' : 'IN',
+      qty:int(r.qty), note:r.note || '', at:r.at, device:r.device })),
+    settings:Object.fromEntries((all.Settings || []).filter(r => r.key).map(r => { try { return [r.key, JSON.parse(r.value)]; } catch (e) { return [r.key, undefined]; } }).filter(e => e[1] !== undefined))
+  };
+}
+let syncing = false, syncAgain = false, syncTimer = null;
+function scheduleSync() { if (!syncConfigured()) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1200); }
+async function syncNow() {
+  if (!syncConfigured()) { updateSyncChip(); return false; }
+  if (syncing) { syncAgain = true; return false; }
+  syncing = true; updateSyncChip('busy');
+  let ok = false;
+  try {
+    if (QUEUE.length) {
+      const batch = QUEUE.slice(0, 400);
+      await callBackend('apply', { ops:batch });
+      QUEUE.splice(0, batch.length); persist();
+      if (QUEUE.length) syncAgain = true;
+    }
+    const all = normalize(await callBackend('getAll'));
+    DB = all;
+    QUEUE.forEach(applyOpLocal);           // keep changes made while we were syncing
+    persist();
+    LOCAL.lastSync = Date.now(); LOCAL.lastError = ''; ok = true;
+  } catch (e) {
+    LOCAL.lastError = (e && e.message) || String(e);
+  }
+  syncing = false; saveLocal(); updateSyncChip(); refreshAll();
+  if (syncAgain) { syncAgain = false; setTimeout(syncNow, 300); }
+  return ok;
+}
+/* First connection from a device: send its codes, items and stock up, so nothing is lost. */
+function queueEverythingForMerge(includeSettings) {
+  DB.items.forEach(row => QUEUE.push({ op:'upsert', table:'Items', row }));
+  DB.records.forEach(row => QUEUE.push({ op:'upsert', table:'Records', row }));
+  DB.stock.forEach(row => QUEUE.push({ op:'upsert', table:'Stock', row }));
+  if (includeSettings) Object.entries(DB.settings).forEach(([key, v]) => QUEUE.push({ op:'upsert', table:'Settings', row:{ key, value:JSON.stringify(v) } }));
+  persist();
+}
+
+/* ---------------- Derived data ---------------- */
+function stockTotals() {
+  const m = new Map();
+  for (const s of DB.stock) { const t = m.get(s.code) || { in:0, out:0 }; if (s.type === 'OUT') t.out += s.qty; else t.in += s.qty; m.set(s.code, t); }
+  return m;
+}
+const stockOf = (code, totals = stockTotals()) => { const t = totals.get(code); return t ? t.in - t.out : 0; };
+const findRecord = code => DB.records.find(r => r.code === code);
+const itemName = code => (DB.items.find(i => i.code === code) || {}).name || code;
+/* Next free serial for an item + month + year. Keeps the same number of digits as the last one used (3 by default). */
+function nextSerial(itemCode, mm, yy) {
+  let max = 0, width = 3;
+  DB.records.forEach(r => { if (r.itemCode === itemCode && r.month === mm && r.year === yy && int(r.serial) >= max) { max = int(r.serial); width = String(r.serial).length; } });
+  const n = max + 1;
+  return n > 99999 ? '' : pad(n, width);
+}
+/* MRP: '' when empty, a number when valid, null when invalid. Never part of the code. */
+function parseMrp(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return '';
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(s) || Number(s) <= 0) return null;
+  return Number(s);
+}
+function recordFromParts(parts, mrp) {
+  return { code:parts.itemCode + parts.month + parts.year + parts.serial + parts.rateCode, itemCode:parts.itemCode,
+    itemName:itemName(parts.itemCode), month:parts.month, year:parts.year, serial:parts.serial, rate:parts.rate,
+    rateCode:parts.rateCode, mrp:mrp === undefined || mrp === null ? '' : mrp, createdAt:nowISO(), device:LOCAL.deviceName };
+}
+const isUnlocked = () => Date.now() < unlockedUntil;
+const rateText = rate => (!getSetting('hideRates') || isUnlocked()) ? formatINR(rate) : '₹ •••';
+
+/* ---------------- Small UI helpers ---------------- */
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+function showMsg(el, kind, content) {
+  if (!content || (Array.isArray(content) && !content.length)) { el.className = el.className.replace(/\b(show|error|success|info)\b/g, '').trim(); el.innerHTML = ''; return; }
+  el.className = 'msg ' + kind + ' show';
+  el.innerHTML = Array.isArray(content) ? (content.length === 1 ? esc(content[0]) : '<ul>' + content.map(e => '<li>' + esc(e) + '</li>').join('') + '</ul>') : content;
+}
+/* In-page dialog (browser pop-ups are blocked in some places). Resolves with the button value. */
+function dialog(title, bodyHTML, buttons) {
+  return new Promise(resolve => {
+    $('mTitle').textContent = title; $('mBody').innerHTML = bodyHTML;
+    $('mBtns').innerHTML = buttons.map((b, i) => `<button class="btn ${b.cls || 'btn-outline'}" data-i="${i}">${esc(b.text)}</button>`).join('');
+    $('modalBg').classList.add('show');
+    const close = v => { $('modalBg').classList.remove('show'); $('mBtns').onclick = null; document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') close(null); if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { const pb = buttons.findIndex(b => b.primary); if (pb >= 0) close(buttons[pb].value); } };
+    $('mBtns').onclick = e => { const b = e.target.closest('button'); if (b) close(buttons[+b.dataset.i].value); };
+    document.addEventListener('keydown', onKey);
+    const f = $('mBody').querySelector('input'); (f || $('mBtns').querySelector('button')).focus();
+  });
+}
+const confirmBox = (title, text, okText = 'Yes', danger = true) =>
+  dialog(title, esc(text), [{ text:'Cancel', value:false }, { text:okText, value:true, primary:true, cls:danger ? 'btn-danger' : 'btn-primary' }]);
+async function askPin() {
+  if (isUnlocked()) return true;
+  for (let tries = 0; tries < 3; tries++) {
+    const ok = await dialog('Enter PIN', `<input id="pinAsk" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" autocomplete="off">${tries ? '<p class="hint err">Wrong PIN, try again.</p>' : ''}`,
+      [{ text:'Cancel', value:false }, { text:'Unlock', value:true, primary:true, cls:'btn-rose' }]);
+    if (!ok) return false;
+    const v = ($('pinAsk') || {}).value || '';
+    if (hashPin(v) === getSetting('pinHash')) { unlockedUntil = Date.now() + Math.max(1, int(getSetting('autoLock'), 5)) * 60000; updateLockChip(); refreshAll(); return true; }
+  }
+  toast('Wrong PIN'); return false;
+}
+function lockNow() { unlockedUntil = 0; updateLockChip(); refreshAll(); }
+function downloadFile(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function downloadCSV(name, header, rows) {
+  const cell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  downloadFile(name, '﻿' + [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+const keepZeros = v => `="${v}"`;   // so Excel keeps 012 instead of 12
+function fillMonth(sel) { sel.innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i + 1}">${pad(i + 1, 2)} – ${n}</option>`).join(''); sel.value = new Date().getMonth() + 1; }
+function fillYear(sel) { const y = new Date().getFullYear(); let o = ''; for (let k = 2020; k <= Math.max(2040, y + 5); k++) o += `<option value="${k}">${k} (${String(k).slice(2)})</option>`; sel.innerHTML = o; sel.value = y; }
+function fillItems(sel, keep, withAll) {
+  const cur = keep ?? sel.value;
+  sel.innerHTML = (withAll ? '<option value="">All items</option>' : '') + DB.items.map(i => `<option value="${esc(i.code)}">${esc(i.name)} (${esc(i.code)})</option>`).join('');
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+function allPresets() { return [...BUILTIN_PRESETS, ...(getSetting('customPresets') || [])]; }
+/* Round to the printer's dot grid (203 dpi = 8 dots per mm) so every bar edge lands on a whole dot. */
+const q8 = mm => Math.round(num(mm) * 8) / 8;
+function getPreset(id) {
+  const p = allPresets().find(x => x.id === id) || allPresets().find(x => x.id === getSetting('defaultPreset')) || BUILTIN_PRESETS[0];
+  return { ...p, w:q8(p.w), h:num(p.h), gap:q8(p.gap), margin:q8(p.margin) };
+}
+function fillPresets(sel, keep) {
+  const cur = keep ?? sel.value ?? getSetting('defaultPreset');
+  sel.innerHTML = allPresets().map(p => `<option value="${p.id}">${presetName(p)} · ${p.cols} across${p.id === getSetting('defaultPreset') ? ' (default)' : ''}</option>`).join('');
+  sel.value = allPresets().some(p => p.id === cur) ? cur : getSetting('defaultPreset');
+}
+
+/* =========================================================
+   LABEL ENGINE — builds a label in real millimetres
+   ========================================================= */
+const ptToMm = pt => pt * 0.3528;
+const fmtMrp = v => Number(v).toLocaleString('en-IN', { maximumFractionDigits:2 });
+function fillPlaceholders(text, rec) {
+  return String(text || '').replace(/\{(ITEM|CODE|MONTH|MONTHNAME|YEAR|SERIAL|SHOP|MRP)\}/g, (_, k) => ({
+    ITEM:rec.itemName, CODE:rec.code, MONTH:rec.month, MONTHNAME:MONTH_NAMES[int(rec.month) - 1] || '', YEAR:'20' + rec.year, SERIAL:rec.serial, SHOP:getSetting('shopName'), MRP:rec.mrp ? fmtMrp(rec.mrp) : ''
+  }[k] ?? ''));
+}
+/** Returns { html, warn, dots } for one label. */
+function labelHTML(rec, cfg, p) {
+  const top = [], bottom = [];
+  if (cfg.shop.show) top.push({ t:getSetting('shopName'), f:cfg.shop.font, cls:'b' });
+  if (cfg.item.show) top.push({ t:rec.itemName, f:cfg.item.font, cls:'' });
+  if (cfg.code.show) bottom.push({ t:rec.code, f:cfg.code.font, cls:'code' });
+  if (cfg.mrp.show && rec.mrp !== '' && rec.mrp != null && Number(rec.mrp) > 0) bottom.push({ t:(cfg.mrp.text || '') + fmtMrp(rec.mrp), f:cfg.mrp.font, cls:'b' });
+  ['line1', 'line2'].forEach(k => { if (cfg[k].show && cfg[k].text) bottom.push({ t:fillPlaceholders(cfg[k].text, rec), f:cfg[k].font, cls:'' }); });
+  const lines = [...top, ...bottom];
+  const textH = lines.reduce((a, l) => a + ptToMm(l.f) * 1.15, 0) + 0.4 * lines.length;
+  const padMm = Math.max(0, cfg.pad);
+
+  // pick the widest bar (in printer dots) that still leaves a quiet zone on both sides
+  const modules = code128Widths(rec.code).reduce((a, b) => a + b, 0);
+  const fits = d => modules * d * 0.125 + 2 * Math.max(10 * d * 0.125, 1.5) <= p.w;
+  let dots = int(cfg.module);
+  if (!dots) { dots = 1; for (let d = 4; d >= 1; d--) if (fits(d)) { dots = d; break; } }
+  const barW = modules * dots * 0.125;
+  let barH = num(cfg.barH) > 0 ? num(cfg.barH) : Math.min(22, p.h - 2 * padMm - textH - 0.4);
+  const warn = [];
+  if (!fits(dots)) warn.push(`Barcode (${barW.toFixed(1)} mm) is too wide for a ${p.w} mm label. Choose thinner bars or a wider label.`);
+  if (barH < 4) { warn.push('Too little height left for the barcode. Turn off a line or reduce font sizes.'); barH = Math.max(barH, 3); }
+  if (dots === 1 && !warn.length) warn.push('Bars are 1 dot thin on this size. Do a test scan before printing many.');
+  // Text is centred; the barcode is placed at an exact whole-dot distance from the label's left edge.
+  const offX = q8(cfg.offX);
+  const barLeft = Math.max(0, q8((p.w - barW) / 2 + offX) - dots * 0.125);
+  const line = l => `<div class="t ${l.cls}" style="font-size:${l.f}pt;max-width:${(p.w - 2 * padMm).toFixed(2)}mm;transform:translateX(${offX}mm)">${esc(l.t)}</div>`;
+  const html = `<div class="lbl" style="width:${p.w}mm;height:${p.h}mm;padding:${padMm}mm 0;${cfg.border ? 'outline:0.2mm solid #000;outline-offset:-0.3mm;' : ''}">` +
+    `<div class="lbl-in" style="transform:translateY(${num(cfg.offY)}mm)">${top.map(line).join('')}<div class="bcrow" style="padding-left:${barLeft}mm">${barcodeSVG(rec.code, dots * 0.125, barH)}</div>${bottom.map(line).join('')}</div></div>`;
+  return { html, warn, dots, barW };
+}
+/** Print labels. entries: [{rec, copies}] */
+function printLabels(entries, presetId, cfgOverride) {
+  const p = getPreset(presetId || getSetting('defaultPreset'));
+  const cfg = cfgOverride || getLabelCfg();
+  const list = [];
+  entries.forEach(e => { for (let i = 0; i < Math.max(0, int(e.copies, 1)); i++) list.push(e.rec); });
+  if (!list.length) { toast('Nothing to print'); return; }
+  const pageW = presetPageW(p);
+  const rows = []; for (let i = 0; i < list.length; i += p.cols) rows.push(list.slice(i, i + p.cols));
+  const cache = new Map();
+  const lab = r => { if (!cache.has(r.code)) cache.set(r.code, labelHTML(r, cfg, p).html); return cache.get(r.code); };
+  $('printPageStyle').textContent = `@page{size:${pageW}mm ${p.h}mm;margin:0}`;
+  $('printArea').innerHTML = rows.map(r => `<div class="pp" style="width:${pageW}mm;height:${(p.h - 0.4).toFixed(2)}mm;padding-left:${p.margin}mm;gap:${p.gap}mm">${r.map(lab).join('')}</div>`).join('');
+  setTimeout(doPrint, 60);
+}
+/* Opens Chrome's print window. Some places (a file preview inside another app, or the Google web app
+   frame) silently block printing; then the labels open in a new tab and print from there. */
+function doPrint() {
+  let opened = false;
+  const mark = () => { opened = true; };
+  window.addEventListener('beforeprint', mark);
+  try { window.print(); } catch (e) {}
+  setTimeout(() => {
+    window.removeEventListener('beforeprint', mark);
+    if (opened) return;
+    const css = [...document.querySelectorAll('style')].map(st => st.textContent).join('\n');
+    const w = (() => { try { return window.open('', '_blank'); } catch (e) { return null; } })();
+    if (w && w.document) {
+      w.document.open();
+      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Labels</title><style>${css}</style><style>@media screen{#printArea{display:block;padding:10px}.pp{display:flex;margin-bottom:6px;outline:1px dashed #ccc}}</style></head><body><div id="printArea">${$('printArea').innerHTML}</div><script>setTimeout(function(){window.print()},300)<\/script></body></html>`);
+      w.document.close();
+      toast('Labels opened in a new tab for printing');
+    } else {
+      dialog('Printing is blocked here', 'This screen does not allow printing (for example a file preview inside another app). Open <b>AV-Creation-Item-Code-System.html</b> by double-clicking it on your computer so it opens in Google Chrome, then print again.', [{ text:'OK', value:true, primary:true, cls:'btn-primary' }]);
+    }
+  }, 250);
+}
+
+/* =========================================================
+   NAVIGATION (sidebar pages)
+   ========================================================= */
+const PAGES = [
+  { id:'dashboard', title:'Dashboard', sec:'Main' },
+  { id:'generate', title:'Generate Item Code', sec:'Main' },
+  { id:'decode', title:'Decode Item Code', sec:'Main' },
+  { id:'stock', title:'Stock In / Out', sec:'Main' },
+  { id:'bulk', title:'Bulk Print', sec:'Labels' },
+  { id:'records', title:'Saved Codes', sec:'Labels' },
+  { id:'labels', title:'Label & Barcode Settings', sec:'Labels' },
+  { id:'chart', title:'BLACKSMITH Rate Chart', sec:'Masters', pin:true },
+  { id:'items', title:'Item Name Master', sec:'Masters' },
+  { id:'tests', title:'Sample Test Cases', sec:'Checks' },
+  { id:'ratechecks', title:'Rate Code Checks', sec:'Checks' },
+  { id:'settings', title:'Settings & Sync', sec:'System' }
+];
+let currentPage = 'dashboard';
+function buildNav() {
+  let last = '', html = '';
+  PAGES.forEach(p => { if (p.sec !== last) { html += `<div class="sec">${p.sec}</div>`; last = p.sec; } html += `<a href="#${p.id}" data-p="${p.id}">${esc(p.title)}${p.pin ? '<span class="pin">PIN</span>' : ''}</a>`; });
+  $('nav').innerHTML = html;
+}
+function showPage() {
+  const id = (location.hash || '#dashboard').slice(1);
+  const page = PAGES.find(p => p.id === id) || PAGES[0];
+  currentPage = page.id;
+  document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.id === 'page-' + page.id));
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('active', a.dataset.p === page.id));
+  $('pageTitle').textContent = page.title;
+  document.body.classList.remove('nav-open');
+  renderPage(page.id);
+  window.scrollTo(0, 0);
+  if (page.id === 'stock') setTimeout(() => $('sCode').focus(), 50);
+  if (page.id === 'decode') setTimeout(() => $('dInput').focus(), 50);
+}
+function renderPage(id) { const fn = RENDER[id]; if (fn) fn(); }
+function refreshAll() {
+  $('sideShop').textContent = getSetting('shopName');
+  renderPage(currentPage);
+  updateLockChip();
+}
+function updateSyncChip(state) {
+  const c = $('syncChip');
+  if (state === 'busy') { c.className = 'chip busy'; c.textContent = 'Syncing…'; return; }
+  if (!syncConfigured()) { c.className = 'chip'; c.textContent = 'Local only'; return; }
+  if (LOCAL.lastError) { c.className = 'chip err'; c.textContent = 'Sync error'; c.title = LOCAL.lastError; return; }
+  c.className = 'chip ok'; c.title = '';
+  c.textContent = QUEUE.length ? `Pending ${QUEUE.length}` : 'Synced';
+}
+function updateLockChip() {
+  const c = $('lockChip');
+  if (isUnlocked()) { c.className = 'chip unlocked'; c.textContent = 'Unlocked · tap to lock'; }
+  else { c.className = 'chip'; c.textContent = 'Locked'; }
+}
+
+/* =========================================================
+   PAGE: DASHBOARD
+   ========================================================= */
+function renderDashboard() {
+  const totals = stockTotals();
+  let pieces = 0, value = 0, inStockCodes = 0;
+  const byItem = new Map();
+  DB.records.forEach(r => {
+    const q = stockOf(r.code, totals);
+    if (q > 0) { pieces += q; value += q * r.rate; inStockCodes++; byItem.set(r.itemCode, (byItem.get(r.itemCode) || 0) + q); }
+  });
+  let tin = 0, tout = 0;
+  DB.stock.forEach(s => { if (isToday(s.at)) { if (s.type === 'OUT') tout += s.qty; else tin += s.qty; } });
+  $('stCodes').textContent = DB.records.length.toLocaleString('en-IN');
+  $('stCodesSub').textContent = `${DB.records.filter(r => isToday(r.createdAt)).length} created today`;
+  $('stPieces').textContent = pieces.toLocaleString('en-IN');
+  $('stPiecesSub').textContent = `across ${inStockCodes} codes`;
+  $('stToday').textContent = `${tin} / ${tout}`;
+  $('stValue').textContent = rateText(value);
+  $('stValueSub').textContent = (!getSetting('hideRates') || isUnlocked()) ? 'at last rate' : 'enter PIN to see';
+  $('pinNotice').style.display = getSetting('pinHash') === hashPin('1234') ? 'flex' : 'none';
+
+  const rows = [...byItem.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  $('dashBars').innerHTML = rows.length ? rows.map(([code, q]) =>
+    `<div class="bar"><span>${esc(itemName(code))}</span><div class="track"><div class="fill" style="width:${(q / max * 100).toFixed(1)}%"></div></div><b style="text-align:right">${q}</b></div>`).join('')
+    : '<p class="sub">No stock yet. Add opening stock while generating, or use Stock In.</p>';
+
+  const feed = [
+    ...DB.stock.map(s => ({ at:s.at, html:`<span class="tag ${s.type === 'OUT' ? 'out' : 'in'}">${s.type} ${s.qty}</span><span class="chip-code">${esc(s.code)}</span>` })),
+    ...DB.records.map(r => ({ at:r.createdAt, html:`<span class="tag" style="background:var(--g1);color:var(--g8)">NEW</span><span class="chip-code">${esc(r.code)}</span><span>${esc(r.itemName)}</span>` }))
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 8);
+  $('dashFeed').innerHTML = feed.length ? feed.map(f => `<li>${f.html}<span class="when">${fmtWhen(f.at)}</span></li>`).join('') : '<li class="sub">Nothing yet.</li>';
+
+  $('dashSyncText').textContent = !syncConfigured() ? 'Not connected. Data is saved on this device only.'
+    : LOCAL.lastError ? 'Last sync failed: ' + LOCAL.lastError
+    : `Connected. Last synced ${LOCAL.lastSync ? fmtWhen(new Date(LOCAL.lastSync).toISOString()) : 'never'}${QUEUE.length ? ` · ${QUEUE.length} changes waiting` : ''}.`;
+}
+
+/* =========================================================
+   PAGE: GENERATE
+   ========================================================= */
+let lastGenerated = null, serialAuto = true, copiesTouched = false;
+function initGenerate() {
+  fillItems($('gItem')); fillMonth($('gMonth')); fillYear($('gYear')); fillPresets($('gPreset'), getSetting('defaultPreset'));
+  $('gCode').value = $('gItem').value;
+  const auto = () => { $('gCode').value = $('gItem').value; if (serialAuto || !$('gSerial').value) { $('gSerial').value = nextSerial($('gItem').value, pad($('gMonth').value, 2), String($('gYear').value).slice(2)); serialAuto = true; } gHints(); };
+  ['gItem', 'gMonth', 'gYear'].forEach(id => $(id).addEventListener('change', auto));
+  $('gSerial').addEventListener('input', () => { $('gSerial').value = $('gSerial').value.replace(/\D/g, ''); serialAuto = false; gHints(); });
+  $('gRate').addEventListener('input', () => { $('gRate').value = $('gRate').value.replace(/\D/g, ''); gHints(); });
+  $('gMrp').addEventListener('input', () => { $('gMrp').value = $('gMrp').value.replace(/[^\d.]/g, ''); });
+  $('gQty').addEventListener('input', () => { $('gQty').value = $('gQty').value.replace(/\D/g, ''); if (!copiesTouched) $('gCopies').value = int($('gQty').value) || 1; });
+  $('gCopies').addEventListener('input', () => { $('gCopies').value = $('gCopies').value.replace(/\D/g, ''); copiesTouched = true; });
+  ['gSerial', 'gRate', 'gMrp', 'gQty'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') genGo(); }));
+  $('gCopies').addEventListener('keydown', e => { if (e.key === 'Enter') genPrint(); });
+  $('gGenerate').addEventListener('click', genGo);
+  $('gCopy').addEventListener('click', () => lastGenerated && copyText(lastGenerated.code));
+  // "Print Label" jumps to the print panel; "PRINT LABEL" in the panel prints.
+  $('gPrint').addEventListener('click', () => { if (!lastGenerated) return; $('gPrintPanel').scrollIntoView({ behavior:'smooth', block:'center' }); genPrint(); });
+  $('gPrintNow').addEventListener('click', genPrint);
+  $('gPreset').addEventListener('change', genPreview);
+  $('gReset').addEventListener('click', () => { $('gItem').selectedIndex = 0; fillMonth($('gMonth')); fillYear($('gYear')); $('gRate').value = ''; $('gMrp').value = ''; $('gQty').value = ''; $('gCopies').value = 1; copiesTouched = false; serialAuto = true; auto(); genClear(); toast('Form reset'); });
+  $('gAnother').addEventListener('click', () => { serialAuto = true; auto(); $('gRate').value = ''; $('gMrp').value = ''; $('gQty').value = ''; $('gCopies').value = 1; copiesTouched = false; gHints(); genClear(); $('gRate').focus(); toast('Ready for the next code · serial ' + $('gSerial').value); });
+  auto();
+}
+function gHints() {
+  const s = $('gSerial').value, r = $('gRate').value;
+  $('gSerialHint').textContent = s ? (isValidSerial(s) ? 'Will be used exactly as: ' + s : `Digits only, 1 to ${SERIAL_MAX_DIGITS}.`) : 'Type it the way you want: 7, 12, 012 or 00012.';
+  $('gRateHint').textContent = r ? (isValidRate(r) ? 'Hidden as: ' + encodeRate(r) : 'Enter a whole number of ₹10 or more, with no leading zero.') : 'Hidden as: —';
+  $('gRateHint').classList.toggle('err', !!r && !isValidRate(r));
+  $('gRate').classList.toggle('invalid', !!r && !isValidRate(r));
+}
+function genClear() { lastGenerated = null; $('gOut').textContent = '— — —'; $('gOut').classList.add('empty'); $('gSegs').innerHTML = ''; $('gCopy').disabled = $('gPrint').disabled = true; $('gPrintPanel').classList.remove('show'); showMsg($('gError')); }
+function genGo() {
+  const res = generateCode({ itemCode:$('gCode').value, month:$('gMonth').value, year:$('gYear').value, serial:$('gSerial').value, rate:$('gRate').value });
+  const mrp = parseMrp($('gMrp').value);
+  const errs = res.ok ? [] : [...res.errors];
+  if (mrp === null) errs.push('MRP must be a number (e.g. 999 or 999.50), or leave it empty.');
+  if (errs.length) { showMsg($('gError'), 'error', errs); return; }
+  const p = res.parts;
+  const existing = findRecord(res.code);
+  if (existing) {
+    if (mrp !== '' && mrp !== existing.mrp) saveRecord({ ...existing, mrp });      // update MRP on the saved code
+    lastGenerated = findRecord(res.code); showGenerated(res);
+    showMsg($('gError'), 'info', `<b>${esc(res.code)}</b> is already saved${mrp !== '' && mrp !== existing.mrp ? ' (MRP updated)' : ''}. You can print its label below. To make a new code, use the next serial <b>${esc(nextSerial(p.itemCode, p.month, p.year))}</b>.`);
+    return;
+  }
+  const clash = DB.records.find(r => r.itemCode === p.itemCode && r.month === p.month && r.year === p.year && Number(r.serial) === Number(p.serial));
+  if (clash) {
+    const nx = nextSerial(p.itemCode, p.month, p.year);
+    showMsg($('gError'), 'error', `Serial ${esc(p.serial)} is already used for ${esc(itemName(p.itemCode))} ${esc(p.month)}/${esc(p.year)} (code <b>${esc(clash.code)}</b>). <button class="btn btn-sm btn-ghost" id="gUseNext">Use ${esc(nx)}</button>`);
+    const b = $('gUseNext'); if (b) b.onclick = () => { $('gSerial').value = nx; serialAuto = true; genGo(); };
+    return;
+  }
+  const rec = recordFromParts(p, mrp);
+  saveRecord(rec);
+  const qty = int($('gQty').value);
+  if (qty > 0) addMove({ id:uid(), code:rec.code, type:'IN', qty, note:'Opening stock', at:nowISO(), device:LOCAL.deviceName });
+  lastGenerated = rec; showGenerated(res);
+  showMsg($('gError'), 'success', `Saved <b>${esc(rec.code)}</b>${qty > 0 ? ` with ${qty} pieces in stock` : ''}${mrp !== '' ? ` · MRP ${formatINR(mrp)}` : ''}.`);
+}
+function showGenerated(res) {
+  const out = $('gOut'); out.textContent = res.code; out.classList.remove('empty', 'pop'); void out.offsetWidth; out.classList.add('pop');
+  const p = res.parts;
+  $('gSegs').innerHTML = [['Item', p.itemCode], ['Month', p.month], ['Year', p.year], ['Serial', p.serial], ['Rate', p.rateCode]].map(([k, v]) => `<div class="seg"><b>${v}</b>${k}</div>`).join('');
+  $('gCopy').disabled = $('gPrint').disabled = false;
+  fillPresets($('gPreset'));
+  $('gPrintPanel').classList.add('show');
+  genPreview();
+}
+function genPreview() {
+  if (!lastGenerated) return;
+  const p = getPreset($('gPreset').value), L = labelHTML(lastGenerated, getLabelCfg(), p);
+  $('gPreview').innerHTML = `<div style="display:flex;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)">${L.html}</div>`;
+  const stage = Math.max(160, $('gPreview').parentElement.clientWidth - 28), natural = p.w * 3.78;
+  const sc = Math.min(2, Math.max(0.5, stage / natural));
+  $('gPreview').style.transform = `scale(${sc.toFixed(2)})`;
+  $('gPreview').style.margin = `${Math.max(0, (p.h * 3.78 * (sc - 1)) / 2).toFixed(0)}px 0`;
+  const noMrp = getLabelCfg().mrp.show && !lastGenerated.mrp;
+  $('gPrintHint').textContent = noMrp ? 'No MRP saved for this code, so the MRP line is left off.' : (getLabelCfg().mrp.show ? 'MRP prints on the label; it is not part of the code.' : 'MRP line is off. Turn it on in Label & Barcode Settings.');
+}
+function genPrint() { if (lastGenerated) printLabels([{ rec:lastGenerated, copies:int($('gCopies').value, 1) }], $('gPreset').value); }
+function copyText(text) {
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copied ' + text); } catch (e) { toast('Copy failed'); } ta.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(() => toast('Copied ' + text), fallback); else fallback();
+}
+function renderGenerate() { fillItems($('gItem')); $('gCode').value = $('gItem').value; fillPresets($('gPreset')); if (lastGenerated) { lastGenerated = findRecord(lastGenerated.code) || lastGenerated; genPreview(); } }
+
+/* =========================================================
+   PAGE: DECODE
+   ========================================================= */
+function initDecode() {
+  $('dInput').addEventListener('input', () => { const el = $('dInput'), pos = el.selectionStart; el.value = el.value.toUpperCase(); el.setSelectionRange(pos, pos); decodeShow(true); });
+  $('dInput').addEventListener('keydown', e => { if (e.key === 'Enter') { decodeShow(false); $('dInput').select(); } });
+  $('dBtn').addEventListener('click', () => decodeShow(false));
+}
+function decodeShow(quiet) {
+  const v = $('dInput').value;
+  if (!v.trim() && quiet) { showMsg($('dError')); $('dWrap').style.display = 'none'; $('dActions').innerHTML = ''; return; }
+  const r = decodeCode(v, DB.items);
+  if (!r.ok) { showMsg($('dError'), 'error', r.errors); $('dWrap').style.display = 'none'; $('dActions').innerHTML = ''; return; }
+  showMsg($('dError'));
+  const d = r.data, rec = findRecord(d.code), q = stockOf(d.code);
+  const showRate = !getSetting('hideRates') || isUnlocked();
+  $('dBody').innerHTML = [
+    ['Item Code', `<span class="chip-code">${d.itemCode}</span>`],
+    ['Item Name', d.itemName ? esc(d.itemName) : '<span class="fail">Not in Item Master</span>'],
+    ['Month', `${d.monthName} (${d.month})`], ['Year', `${d.fullYear} (${d.year})`],
+    ['Serial Number', d.serial], ['Rate Code', `<span class="chip-code">${d.rateCode}</span>`],
+    ['MRP', rec && rec.mrp ? formatINR(rec.mrp) : '<span class="sub">—</span>'],
+    ['In stock', rec ? `<b>${q}</b> pieces` : '<span class="sub">Not saved yet</span>']
+  ].map(([k, val]) => `<tr><td>${k}</td><td>${val}</td></tr>`).join('') +
+    `<tr class="hl"><td>Actual Last Rate</td><td>${showRate ? formatINR(d.rate) : '₹ ••• <button class="btn btn-sm btn-rose" id="dReveal">Show with PIN</button>'}</td></tr>`;
+  $('dWrap').style.display = 'block';
+  const rv = $('dReveal'); if (rv) rv.onclick = async () => { if (await askPin()) decodeShow(false); };
+  $('dActions').innerHTML = rec
+    ? `<button class="btn btn-ghost btn-sm" id="dPrint">Print label</button><a class="btn btn-outline btn-sm" href="#stock" id="dStock">Stock in / out</a>`
+    : `<button class="btn btn-primary btn-sm" id="dSave">Save this code</button>`;
+  if (rec) { $('dPrint').onclick = () => printLabels([{ rec, copies:1 }]); $('dStock').onclick = () => { $('sCode').value = d.code; }; }
+  else $('dSave').onclick = () => { saveRecord(recordFromParts({ itemCode:d.itemCode, month:d.month, year:d.year, serial:d.serial, rateCode:d.rateCode, rate:d.rate })); toast('Saved ' + d.code); decodeShow(false); };
+}
+function renderDecode() { if ($('dInput').value) decodeShow(true); }
+
+/* =========================================================
+   PAGE: STOCK IN / OUT
+   ========================================================= */
+let stockMode = 'IN';
+function initStock() {
+  $('sMode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stockMode = b.dataset.m; setStockMode(); $('sCode').focus(); });
+  $('sCode').addEventListener('input', () => { const el = $('sCode'); el.value = el.value.toUpperCase(); stockInfo(); });
+  $('sCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('sAuto').checked ? stockSave(1) : (int($('sQty').value) > 0 ? stockSave() : $('sQty').focus()); } });
+  $('sQty').addEventListener('input', () => { $('sQty').value = $('sQty').value.replace(/\D/g, ''); });
+  ['sQty', 'sNote'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') stockSave(); }));
+  $('sSave').addEventListener('click', () => stockSave());
+  ['sSearch', 'sFilter', 'sOnlyIn'].forEach(id => $(id).addEventListener('input', renderStockTable));
+  $('sExport').addEventListener('click', () => {
+    const t = stockTotals();
+    downloadCSV('stock.csv', ['Code', 'Item', 'Month', 'Year', 'Serial', 'In', 'Out', 'Stock'],
+      DB.records.map(r => { const x = t.get(r.code) || { in:0, out:0 }; return [r.code, r.itemName, keepZeros(r.month), keepZeros(r.year), keepZeros(r.serial), x.in, x.out, x.in - x.out]; }));
+  });
+  $('sMoves').addEventListener('click', async e => {
+    const b = e.target.closest('.del'); if (!b) return;
+    const m = DB.stock.find(s => s.id === b.dataset.id);
+    if (m && await confirmBox('Undo entry?', `Remove ${m.type} ${m.qty} for ${m.code}?`, 'Remove')) { deleteMove(m.id); toast('Entry removed'); }
+  });
+  setStockMode();
+}
+function setStockMode() {
+  document.querySelectorAll('#sMode button').forEach(b => b.classList.toggle('on', b.dataset.m === stockMode));
+  $('sSave').textContent = stockMode === 'IN' ? 'SAVE STOCK IN' : 'SAVE STOCK OUT';
+  $('sSave').className = 'btn btn-big ' + (stockMode === 'IN' ? 'btn-primary' : 'btn-rose');
+}
+function stockInfo() {
+  const code = $('sCode').value.trim(), box = $('sInfo');
+  if (!code) { box.classList.remove('show'); return; }
+  const r = decodeCode(code, DB.items);
+  if (!r.ok) { box.classList.add('show'); box.innerHTML = `<span class="fail">${esc(r.errors[0])}</span>`; return; }
+  const d = r.data, q = stockOf(d.code), saved = !!findRecord(d.code);
+  box.classList.add('show');
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><div><span class="chip-code">${esc(d.code)}</span><div style="margin-top:6px"><b>${esc(d.itemName || d.itemCode)}</b> · ${d.monthName} ${d.fullYear} · Serial ${d.serial}</div>
+    <div class="sub" style="margin:4px 0 0">Last rate: ${rateText(d.rate)}${saved ? '' : ' · not saved yet, will be saved on Stock In'}</div></div>
+    <div style="text-align:right"><div class="sub" style="margin:0">In stock</div><div class="bigstock">${q}</div></div></div>`;
+}
+function stockSave(forceQty) {
+  const code = $('sCode').value.trim().toUpperCase();
+  const r = decodeCode(code, DB.items);
+  if (!r.ok) { showMsg($('sMsg'), 'error', r.errors); $('sCode').select(); return; }
+  const qty = forceQty || int($('sQty').value);
+  if (!(qty > 0)) { showMsg($('sMsg'), 'error', ['Quantity must be 1 or more.']); return; }
+  const d = r.data, have = stockOf(d.code);
+  if (stockMode === 'OUT' && qty > have) { showMsg($('sMsg'), 'error', [`Only ${have} in stock for ${d.code}. Cannot take out ${qty}.`]); $('sCode').select(); return; }
+  if (!findRecord(d.code)) {
+    if (stockMode === 'OUT') { showMsg($('sMsg'), 'error', [`${d.code} is not saved and has no stock.`]); return; }
+    saveRecord(recordFromParts({ itemCode:d.itemCode, month:d.month, year:d.year, serial:d.serial, rateCode:d.rateCode, rate:d.rate }));
+  }
+  addMove({ id:uid(), code:d.code, type:stockMode, qty, note:$('sNote').value.trim(), at:nowISO(), device:LOCAL.deviceName });
+  showMsg($('sMsg'), 'success', `${stockMode === 'IN' ? 'Stock in' : 'Stock out'}: <b>${qty}</b> × ${esc(d.code)}. Now in stock: <b>${stockOf(d.code)}</b>.`);
+  $('sCode').value = ''; $('sNote').value = ''; if (!forceQty) $('sQty').value = 1;
+  stockInfo(); $('sCode').focus();
+}
+function renderStockTable() {
+  const t = stockTotals(), q = $('sSearch').value.trim().toUpperCase(), f = $('sFilter').value, only = $('sOnlyIn').checked;
+  const rows = DB.records.filter(r => (!f || r.itemCode === f) && (!q || r.code.includes(q) || r.itemName.toUpperCase().includes(q)))
+    .map(r => ({ r, x:t.get(r.code) || { in:0, out:0 } })).filter(o => !only || o.x.in - o.x.out > 0)
+    .sort((a, b) => a.r.code.localeCompare(b.r.code)).slice(0, 500);
+  $('sTable').innerHTML = rows.length ? rows.map(({ r, x }) => `<tr><td class="mono">${esc(r.code)}</td><td>${esc(r.itemName)}</td><td>${esc(r.month)}/${esc(r.year)}</td><td>${esc(r.serial)}</td><td class="num">${x.in}</td><td class="num">${x.out}</td><td class="num"><b>${x.in - x.out}</b></td></tr>`).join('')
+    : '<tr class="empty-row"><td colspan="7">No matching stock.</td></tr>';
+}
+function renderStock() {
+  fillItems($('sFilter'), null, true);
+  const moves = [...DB.stock].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 15);
+  $('sMoves').innerHTML = moves.length ? moves.map(m => `<tr><td><span class="tag ${m.type === 'OUT' ? 'out' : 'in'}">${m.type}</span></td><td class="mono">${esc(m.code)}</td><td class="num"><b>${m.qty}</b></td><td>${fmtWhen(m.at)}${m.note ? '<br><span class="sub">' + esc(m.note) + '</span>' : ''}</td><td><button class="del" data-id="${esc(m.id)}" title="Undo">×</button></td></tr>`).join('')
+    : '<tr class="empty-row"><td colspan="5">No movements yet.</td></tr>';
+  renderStockTable(); stockInfo();
+}
+
+/* =========================================================
+   PAGE: BULK PRINT
+   ========================================================= */
+function initBulk() {
+  fillItems($('bItem')); fillMonth($('bMonth')); fillYear($('bYear')); fillPresets($('bPreset'), getSetting('defaultPreset'));
+  const suggest = () => {
+    const nx = nextSerial($('bItem').value, pad($('bMonth').value, 2), String($('bYear').value).slice(2));
+    $('bFrom').value = nx;
+    $('bTo').value = nx ? pad(Math.min(99999, int(nx) + 9), nx.length) : '';
+  };
+  ['bItem', 'bMonth', 'bYear'].forEach(id => $(id).addEventListener('change', suggest));
+  ['bFrom', 'bTo', 'bRate', 'bCopies'].forEach(id => $(id).addEventListener('input', () => { $(id).value = $(id).value.replace(/\D/g, ''); }));
+  $('bMrp').addEventListener('input', () => { $('bMrp').value = $('bMrp').value.replace(/[^\d.]/g, ''); });
+  $('bMode').addEventListener('change', bulkMode);
+  $('bPreview').addEventListener('click', () => bulkRun('preview'));
+  $('bSaveOnly').addEventListener('click', () => bulkRun('save'));
+  $('bGo').addEventListener('click', () => bulkRun('print'));
+  $('bReset').addEventListener('click', () => {
+    $('bMode').value = 'range'; $('bItem').selectedIndex = 0; fillMonth($('bMonth')); fillYear($('bYear'));
+    $('bRate').value = ''; $('bMrp').value = ''; $('bCopies').value = 1; $('bStock').checked = false;
+    fillPresets($('bPreset'), getSetting('defaultPreset'));
+    bulkMode(); suggest(); showMsg($('bMsg')); $('bList').innerHTML = ''; $('bListWrap').style.display = 'none'; toast('Bulk print cleared');
+  });
+  bulkMode(); suggest();
+}
+function bulkMode() {
+  const single = $('bMode').value === 'single';
+  $('bToField').style.display = single ? 'none' : 'block';
+  $('bFromLabel').textContent = single ? 'Serial number' : 'Serial from';
+  $('bCopiesLabel').textContent = single ? 'Number of labels' : 'Labels per code';
+  $('bHint').textContent = single ? 'Prints many labels of one code. If the code is already saved it is just reprinted.'
+    : 'The serial keeps the digits you type: from 1 gives 1, 2 … 10; from 001 gives 001, 002 … 010.';
+}
+function bulkPlan() {
+  const single = $('bMode').value === 'single';
+  const fromS = $('bFrom').value.trim(), toS = single ? fromS : $('bTo').value.trim(), errs = [];
+  if (!isValidSerial(fromS) || !isValidSerial(toS)) errs.push(`Serial numbers must be 1 to ${SERIAL_MAX_DIGITS} digits.`);
+  const from = int(fromS, -1), to = int(toS, -1), width = fromS.length;
+  if (!errs.length && to < from) errs.push('Serial to must be the same as or higher than serial from.');
+  else if (!errs.length && to - from >= 500) errs.push('Please make at most 500 codes at a time.');
+  if (!isValidRate($('bRate').value)) errs.push('Rate must be a whole number of ₹10 or more (e.g. 500).');
+  const mrp = parseMrp($('bMrp').value); if (mrp === null) errs.push('MRP must be a number (e.g. 999), or leave it empty.');
+  const copies = int($('bCopies').value, 0); if (copies < 1) errs.push('Number of labels must be 1 or more.');
+  if (errs.length) return { errs };
+  const list = [];
+  for (let n = from; n <= to; n++) {
+    const serial = n === from ? fromS : pad(n, width);
+    const g = generateCode({ itemCode:$('bItem').value, month:$('bMonth').value, year:$('bYear').value, serial, rate:$('bRate').value });
+    if (!g.ok) return { errs:g.errors };
+    const exists = findRecord(g.code);
+    const clash = !exists && DB.records.find(r => r.itemCode === g.parts.itemCode && r.month === g.parts.month && r.year === g.parts.year && Number(r.serial) === n);
+    list.push({ g, exists, clash });
+  }
+  return { list, copies, mrp };
+}
+function bulkRun(mode) {
+  const plan = bulkPlan();
+  if (plan.errs) { showMsg($('bMsg'), 'error', plan.errs); return; }
+  const { list, copies, mrp } = plan;
+  $('bListWrap').style.display = 'block';
+  $('bList').innerHTML = list.map((o, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(o.g.code)}</td><td>${o.g.parts.serial}</td><td>${o.clash ? `<span class="fail">Skipped – serial used by ${esc(o.clash.code)}</span>` : o.exists ? 'Already saved – will reprint' : '<span class="pass">New</span>'}</td></tr>`).join('');
+  const usable = list.filter(o => !o.clash), fresh = usable.filter(o => !o.exists);
+  if (mode === 'preview') { showMsg($('bMsg'), 'info', `${usable.length} codes · ${fresh.length} new · ${usable.length * copies} labels${list.length - usable.length ? ` · ${list.length - usable.length} skipped` : ''}.`); return; }
+  fresh.forEach(o => saveRecord(recordFromParts(o.g.parts, mrp)));
+  if (mrp !== '') usable.filter(o => o.exists && o.exists.mrp !== mrp).forEach(o => saveRecord({ ...findRecord(o.g.code), mrp }));
+  if ($('bStock').checked) usable.forEach(o => addMove({ id:uid(), code:o.g.code, type:'IN', qty:copies, note:'Bulk print', at:nowISO(), device:LOCAL.deviceName }));
+  showMsg($('bMsg'), 'success', `Saved ${fresh.length} new codes${usable.length - fresh.length ? `, ${usable.length - fresh.length} were already saved` : ''}.${mode === 'print' ? ` Printing ${usable.length * copies} labels…` : ''}`);
+  if (mode === 'print') printLabels(usable.map(o => ({ rec:findRecord(o.g.code), copies })), $('bPreset').value);
+}
+function renderBulk() { fillItems($('bItem')); fillPresets($('bPreset')); }
+
+/* =========================================================
+   PAGE: SAVED CODES
+   ========================================================= */
+let recLimit = 100; const selected = new Set();
+function initRecords() {
+  ['rSearch', 'rFilter'].forEach(id => $(id).addEventListener('input', () => { recLimit = 100; renderRecords(); }));
+  $('rMore').addEventListener('click', () => { recLimit += 200; renderRecords(); });
+  $('rCopies').addEventListener('input', () => { $('rCopies').value = $('rCopies').value.replace(/\D/g, ''); });
+  $('rAll').addEventListener('change', () => { recFiltered().slice(0, recLimit).forEach(r => $('rAll').checked ? selected.add(r.code) : selected.delete(r.code)); renderRecords(); });
+  $('rTable').addEventListener('change', e => { const c = e.target.closest('input[data-c]'); if (!c) return; c.checked ? selected.add(c.dataset.c) : selected.delete(c.dataset.c); updateSelBtn(); });
+  $('rTable').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const rec = findRecord(b.dataset.c); if (!rec) return;
+    if (b.dataset.a === 'print') printLabels([{ rec, copies:int($('rCopies').value, 1) }]);
+    if (b.dataset.a === 'mrp') {
+      const ok = await dialog('MRP for ' + rec.code, `<div class="rupee"><span>₹</span><input id="mrpAsk" inputmode="decimal" maxlength="10" value="${esc(rec.mrp)}" placeholder="e.g. 999"></div><p class="hint">Prints on the label only. Leave empty to remove.</p>`,
+        [{ text:'Cancel', value:false }, { text:'Save MRP', value:true, primary:true, cls:'btn-primary' }]);
+      if (!ok) return;
+      const m = parseMrp(($('mrpAsk') || {}).value);
+      if (m === null) { toast('MRP must be a number like 999 or 999.50'); return; }
+      saveRecord({ ...rec, mrp:m }); toast(m === '' ? 'MRP removed' : 'MRP saved: ' + formatINR(m));
+    }
+    if (b.dataset.a === 'del') {
+      const q = stockOf(rec.code);
+      if (await confirmBox('Delete code?', `Delete ${rec.code}${q ? ` (it still has ${q} pieces in stock; its stock entries will stay in the log)` : ''}?`, 'Delete')) { deleteRecord(rec.code); selected.delete(rec.code); toast('Deleted ' + rec.code); }
+    }
+  });
+  $('rPrintSel').addEventListener('click', () => printLabels([...selected].map(findRecord).filter(Boolean).map(rec => ({ rec, copies:int($('rCopies').value, 1) }))));
+  $('rExport').addEventListener('click', exportRecordsCSV);
+}
+function recFiltered() {
+  const q = $('rSearch').value.trim().toUpperCase(), f = $('rFilter').value;
+  return DB.records.filter(r => (!f || r.itemCode === f) && (!q || r.code.includes(q) || String(r.itemName).toUpperCase().includes(q) || r.serial.includes(q)))
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+function updateSelBtn() { $('rPrintSel').textContent = `Print selected (${selected.size})`; $('rPrintSel').disabled = !selected.size; }
+function renderRecords() {
+  fillItems($('rFilter'), null, true);
+  const t = stockTotals(), all = recFiltered(), rows = all.slice(0, recLimit);
+  $('rTable').innerHTML = rows.length ? rows.map(r => `<tr><td><input type="checkbox" data-c="${esc(r.code)}" ${selected.has(r.code) ? 'checked' : ''} aria-label="Select ${esc(r.code)}"></td>
+    <td class="mono"><b>${esc(r.code)}</b></td><td>${esc(r.itemName)}</td><td>${esc(MONTH_NAMES[int(r.month) - 1] || r.month).slice(0, 3)} 20${esc(r.year)}</td><td>${esc(r.serial)}</td>
+    <td>${rateText(r.rate)}</td><td>${r.mrp ? formatINR(r.mrp) : '<span class="sub">—</span>'}</td><td class="num">${stockOf(r.code, t)}</td><td>${fmtWhen(r.createdAt)}</td>
+    <td><div class="row" style="flex-wrap:nowrap"><button class="btn btn-ghost btn-sm" data-a="print" data-c="${esc(r.code)}">Print</button><button class="btn btn-outline btn-sm" data-a="mrp" data-c="${esc(r.code)}">MRP</button><button class="del" data-a="del" data-c="${esc(r.code)}" title="Delete">×</button></div></td></tr>`).join('')
+    : '<tr class="empty-row"><td colspan="10">No saved codes yet. Generate one first.</td></tr>';
+  $('rMore').style.display = all.length > recLimit ? 'inline-flex' : 'none';
+  updateSelBtn();
+}
+function exportRecordsCSV() {
+  const t = stockTotals(), showRate = !getSetting('hideRates') || isUnlocked();
+  downloadCSV('saved-codes.csv', ['Code', 'Item code', 'Item', 'Month', 'Year', 'Serial', 'Rate code', 'Last rate', 'MRP', 'Stock', 'Created', 'Device'],
+    DB.records.map(r => [r.code, r.itemCode, r.itemName, keepZeros(r.month), keepZeros(r.year), keepZeros(r.serial), r.rateCode, showRate ? r.rate : '', r.mrp, stockOf(r.code, t), r.createdAt, r.device]));
+}
+
+/* =========================================================
+   PAGE: LABEL & BARCODE SETTINGS
+   ========================================================= */
+const CONTENT_ROWS = [['shop', 'Shop / brand name'], ['item', 'Item full name'], ['code', 'Code text under barcode'], ['mrp', 'MRP (text before the amount)'], ['line1', 'Extra line 1'], ['line2', 'Extra line 2']];
+let cfgSaveTimer = null;
+function initLabels() {
+  $('lContent').innerHTML = CONTENT_ROWS.map(([k, name]) => `<tr><td><input type="checkbox" id="lc_${k}_show" aria-label="Show ${name}"></td><td>${name}</td>
+    <td>${k === 'mrp' ? `<input id="lc_mrp_text" maxlength="20" placeholder="MRP ₹">` : k.startsWith('line') ? `<input id="lc_${k}_text" maxlength="40" placeholder="e.g. Size: M / {MONTHNAME} {YEAR}">` : k === 'shop' ? '<span class="sub">From Settings</span>' : '<span class="sub">Automatic</span>'}</td>
+    <td><input id="lc_${k}_font" inputmode="decimal" style="width:70px"></td></tr>`).join('');
+  loadLabelForm();
+  const inputs = ['lModule', 'lBarH', 'lPad', 'lOffX', 'lOffY', 'lBorder', ...CONTENT_ROWS.flatMap(([k]) => [`lc_${k}_show`, `lc_${k}_font`, ...($(`lc_${k}_text`) ? [`lc_${k}_text`] : [])])];
+  inputs.forEach(id => $(id).addEventListener('input', () => { renderLabelPreview(); clearTimeout(cfgSaveTimer); cfgSaveTimer = setTimeout(() => setSetting('label', readLabelForm()), 700); }));
+  $('lPrevPreset').addEventListener('change', renderLabelPreview);
+  $('lTest').addEventListener('click', () => {
+    const cfg = { ...readLabelForm(), border:true };
+    printLabels([{ rec:previewRecord(), copies:getPreset($('lPrevPreset').value).cols }], $('lPrevPreset').value, cfg);
+  });
+  $('lResetCfg').addEventListener('click', async () => { if (await confirmBox('Restore label defaults?', 'Line settings and barcode settings go back to the defaults.', 'Restore', false)) { setSetting('label', DEFAULT_LABEL); loadLabelForm(); renderLabelPreview(); } });
+  $('lPresets').addEventListener('click', async e => {
+    const s = e.target.closest('.star'); if (s) { setSetting('defaultPreset', s.dataset.id); toast('Default size: ' + presetName(getPreset(s.dataset.id))); return; }
+    const d = e.target.closest('.del');
+    if (d && await confirmBox('Remove size?', 'Remove this custom label size?', 'Remove')) {
+      setSetting('customPresets', (getSetting('customPresets') || []).filter(p => p.id !== d.dataset.id));
+      if (getSetting('defaultPreset') === d.dataset.id) setSetting('defaultPreset', 'b50x25');
+    }
+  });
+  $('pAdd').addEventListener('click', () => {
+    const p = { id:'c' + uid(), w:num($('pW').value), h:num($('pH').value), cols:int($('pCols').value, 1), gap:num($('pGap').value), margin:num($('pMargin').value) };
+    const errs = [];
+    if (!(p.w >= 10 && p.w <= 108)) errs.push('Width must be between 10 and 108 mm.');
+    if (!(p.h >= 8 && p.h <= 300)) errs.push('Height must be between 8 and 300 mm.');
+    if (p.gap < 0 || p.margin < 0) errs.push('Gap and margin cannot be negative.');
+    if (!errs.length && presetPageW(p) > 108) errs.push(`Total width ${presetPageW(p)} mm is more than the printer's 108 mm.`);
+    if (errs.length) { showMsg($('pErr'), 'error', errs); return; }
+    showMsg($('pErr'));
+    setSetting('customPresets', [...(getSetting('customPresets') || []), p]);
+    $('pW').value = $('pH').value = ''; toast('Added ' + presetName(p)); $('lPrevPreset').value = p.id; renderLabels();
+  });
+}
+function loadLabelForm() {
+  const c = getLabelCfg();
+  CONTENT_ROWS.forEach(([k]) => { $(`lc_${k}_show`).checked = !!c[k].show; $(`lc_${k}_font`).value = c[k].font; if ($(`lc_${k}_text`)) $(`lc_${k}_text`).value = c[k].text || ''; });
+  $('lModule').value = String(c.module); $('lBarH').value = c.barH; $('lPad').value = c.pad; $('lOffX').value = c.offX; $('lOffY').value = c.offY; $('lBorder').checked = c.border;
+}
+function readLabelForm() {
+  const o = {};
+  CONTENT_ROWS.forEach(([k]) => { o[k] = { show:$(`lc_${k}_show`).checked, font:Math.min(30, Math.max(4, num($(`lc_${k}_font`).value, 7))) }; if ($(`lc_${k}_text`)) o[k].text = $(`lc_${k}_text`).value; });
+  return { ...o, module:int($('lModule').value), barH:Math.max(0, num($('lBarH').value)), pad:Math.max(0, num($('lPad').value, 1.5)), offX:num($('lOffX').value), offY:num($('lOffY').value), border:$('lBorder').checked };
+}
+function previewRecord() {
+  return lastGenerated || DB.records[DB.records.length - 1] || { code:'SHT03260125HH', itemCode:'SHT', itemName:'Shirt', month:'03', year:'26', serial:'012', rate:500, rateCode:'5HH', mrp:999 };
+}
+function renderLabelPreview() {
+  const p = getPreset($('lPrevPreset').value), cfg = readLabelForm(), rec = previewRecord();
+  const L = labelHTML(rec, cfg, p);
+  const one = L.html, gap = `<div style="width:${p.gap}mm;flex:none"></div>`;
+  $('lPreview').innerHTML = `<div style="display:flex;background:#fff;padding-left:${p.margin}mm;padding-right:${p.margin}mm;box-shadow:0 2px 10px rgba(0,0,0,.15)">${Array(p.cols).fill(one).join(gap)}</div>`;
+  const stage = $('lPreview').parentElement.clientWidth - 48, natural = presetPageW(p) * 3.78;
+  $('lPreview').style.transform = `scale(${Math.min(2.2, Math.max(0.4, stage / natural)).toFixed(2)})`;
+  $('lPreview').style.margin = `${(p.h * 3.78 * 0.5).toFixed(0)}px 0`;
+  $('lPrevInfo').textContent = `Page size for the printer driver: ${presetPageW(p)} × ${p.h} mm · bars ${L.dots} dot${L.dots > 1 ? 's' : ''} (${(L.dots * 0.125).toFixed(3)} mm) · barcode ${L.barW.toFixed(1)} mm wide`;
+  $('lWarn').textContent = L.warn.join(' ');
+}
+function renderLabels() {
+  const def = getSetting('defaultPreset');
+  $('lPresets').innerHTML = allPresets().map(p => `<tr><td><button class="star ${p.id === def ? 'on' : ''}" data-id="${p.id}" title="Make default">★</button></td><td><b>${presetName(p)}</b><div class="sub" style="margin:0">Page ${presetPageW(p)} × ${p.h} mm${p.cols > 1 ? ` · gap ${p.gap} mm` : ''}</div></td><td>${p.cols}</td><td>${p.id.startsWith('c') ? `<button class="del" data-id="${p.id}" title="Remove">×</button>` : ''}</td></tr>`).join('');
+  fillPresets($('lPrevPreset'));
+  if (document.activeElement && document.activeElement.closest && !document.activeElement.closest('#page-labels')) loadLabelForm();
+  renderLabelPreview();
+}
+
+/* =========================================================
+   PAGE: BLACKSMITH CHART (PIN)
+   ========================================================= */
+function initChart() {
+  $('bsChart').innerHTML = Object.entries(DIGIT_TO_LETTER).map(([d, l]) => `<div class="bs"><div class="n">${d}</div><div class="l">${l}</div></div>`).join('');
+  $('chartUnlock').addEventListener('click', askPin);
+  $('chartLock').addEventListener('click', lockNow);
+  $('chartTry').addEventListener('input', () => { const v = $('chartTry').value.replace(/\D/g, ''); $('chartTry').value = v; $('chartTryOut').textContent = isValidRate(v) ? encodeRate(v) : '—'; });
+}
+function renderChart() { const u = isUnlocked(); $('chartLocked').style.display = u ? 'none' : 'block'; $('chartOpen').style.display = u ? 'block' : 'none'; if (!u) $('chartTry').value = ''; }
+
+/* =========================================================
+   PAGE: ITEM MASTER
+   ========================================================= */
+function initItems() {
+  $('iCode').addEventListener('input', () => { $('iCode').value = $('iCode').value.replace(/[^a-z]/gi, '').toUpperCase(); });
+  const add = () => {
+    const name = $('iName').value.trim(), code = $('iCode').value.trim().toUpperCase(), errs = [];
+    if (!name) errs.push('Please enter an item name.');
+    if (!/^[A-Z]{3}$/.test(code)) errs.push('Item code must be exactly 3 letters (A–Z).');
+    const used = DB.items.find(i => i.code === code); if (used) errs.push(`Code ${code} is already used by ${used.name}.`);
+    if (name && DB.items.some(i => i.name.toLowerCase() === name.toLowerCase())) errs.push(`"${name}" already exists.`);
+    if (errs.length) { showMsg($('iErr'), 'error', errs); return; }
+    showMsg($('iErr')); upsertItem({ code, name }); $('iName').value = $('iCode').value = ''; toast(`Added ${name} (${code})`);
+  };
+  $('iAdd').addEventListener('click', add);
+  $('iCode').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  $('iRestore').addEventListener('click', () => { let n = 0; DEFAULT_ITEMS.forEach(i => { if (!DB.items.some(x => x.code === i.code)) { upsertItem({ ...i }); n++; } }); toast(n ? `Added ${n} default items` : 'All default items are already there'); });
+  $('iTable').addEventListener('click', async e => {
+    const b = e.target.closest('.del'); if (!b) return;
+    const it = DB.items.find(i => i.code === b.dataset.c); if (!it) return;
+    if (DB.items.length <= 1) { showMsg($('iErr'), 'error', ['At least one item must remain.']); return; }
+    const used = DB.records.filter(r => r.itemCode === it.code).length;
+    if (await confirmBox('Remove item?', `Remove ${it.name} (${it.code})?${used ? ` ${used} saved codes use it; they will stay saved.` : ''}`, 'Remove')) deleteItem(it.code);
+  });
+}
+function renderItems() {
+  $('iTable').innerHTML = DB.items.map(i => `<tr><td>${esc(i.name)}</td><td><span class="chip-code">${esc(i.code)}</span></td><td class="num">${DB.records.filter(r => r.itemCode === i.code).length}</td><td><button class="del" data-c="${esc(i.code)}" title="Remove">×</button></td></tr>`).join('');
+}
+
+/* =========================================================
+   PAGES: TESTS + RATE CHECKS
+   ========================================================= */
+function renderTests() {
+  const res = runCodeTests(), pass = res.filter(r => r.pass).length;
+  $('tSummary').innerHTML = `<span class="${pass === res.length ? 'pass' : 'fail'}">${pass} of ${res.length} test cases passed</span>`;
+  $('tBody').innerHTML = res.map(({ t, g, d, bcOk, pass }) => `<tr><td>${t.name}, ${MONTH_NAMES[t.month - 1]} ${t.year}, Serial ${t.serial}, ${formatINR(t.rate)}</td><td class="mono">${t.expected}</td><td class="mono">${g.ok ? g.code : '—'}</td>
+    <td>${d.ok ? `${d.data.itemName}, ${d.data.monthName} ${d.data.fullYear}, ${d.data.serial}, ${formatINR(d.data.rate)}` : '—'}</td><td class="${bcOk ? 'pass' : 'fail'}">${bcOk ? 'Reads back' : 'Error'}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+}
+function renderRateChecks() {
+  const res = runRateTests(), pass = res.filter(r => r.pass).length;
+  $('rcSummary').innerHTML = `<span class="${pass === res.length ? 'pass' : 'fail'}">${pass} of ${res.length} rate checks passed</span>`;
+  $('rcBody').innerHTML = res.map(({ t, enc, dec, pass }) => `<tr><td>${formatINR(t.rate)}</td><td class="mono">${t.expected}</td><td class="mono">${enc}</td><td>${formatINR(dec)}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+}
+
+/* =========================================================
+   PAGE: SETTINGS & SYNC
+   ========================================================= */
+function initSettings() {
+  $('stSaveShop').addEventListener('click', () => {
+    const shop = $('stShop').value.trim() || 'AV Creation';
+    if (shop !== getSetting('shopName')) setSetting('shopName', shop);
+    LOCAL.deviceName = $('stDevice').value.trim() || LOCAL.deviceName; saveLocal(); toast('Saved');
+  });
+  $('lgSave').addEventListener('click', () => {
+    const old = $('lgOld').value, id = $('lgId').value.trim(), pw = $('lgNew').value;
+    if (loginHashOf(getSetting('loginId'), old) !== getSetting('loginHash')) { showMsg($('lgMsg'), 'error', ['Current password is wrong.']); return; }
+    if (!/^\S{3,30}$/.test(id)) { showMsg($('lgMsg'), 'error', ['User ID must be 3 to 30 characters with no spaces.']); return; }
+    if (pw.length < 6) { showMsg($('lgMsg'), 'error', ['New password must be at least 6 characters.']); return; }
+    const h = loginHashOf(id, pw);
+    setSetting('loginId', id); setSetting('loginHash', h); saveSession(h, true);
+    $('lgOld').value = $('lgNew').value = ''; showMsg($('lgMsg'), 'success', 'Sign-in changed. Use the new ID and password from now on.');
+  });
+  $('pinSave').addEventListener('click', () => {
+    const o = $('pinOld').value, n = $('pinNew').value;
+    if (hashPin(o) !== getSetting('pinHash')) { showMsg($('pinMsg'), 'error', ['Current PIN is wrong.']); return; }
+    if (!/^\d{4,8}$/.test(n)) { showMsg($('pinMsg'), 'error', ['New PIN must be 4 to 8 digits.']); return; }
+    setSetting('pinHash', hashPin(n)); $('pinOld').value = $('pinNew').value = ''; showMsg($('pinMsg'), 'success', 'PIN changed. It applies on every synced device.');
+  });
+  $('stHideRates').addEventListener('change', () => setSetting('hideRates', $('stHideRates').checked));
+  $('stAutoLock').addEventListener('change', () => setSetting('autoLock', Math.max(1, int($('stAutoLock').value, 5))));
+  $('syConnect').addEventListener('click', async () => {
+    const url = $('syUrl').value.trim(), key = $('syKey').value.trim();
+    if (!GS_MODE && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { showMsg($('syMsg'), 'error', ['Paste the web app URL that starts with https://script.google.com/']); return; }
+    if (!key) { showMsg($('syMsg'), 'error', ['Enter the sync key from Code.gs.']); return; }
+    const prev = { ...LOCAL };
+    LOCAL.syncUrl = GS_MODE ? '' : url; LOCAL.syncKey = key;
+    showMsg($('syMsg'), 'info', 'Connecting…');
+    try {
+      const all = await callBackend('getAll');
+      const cloudEmpty = !(all.Items || []).length && !(all.Records || []).length;
+      const cloudHasSettings = (all.Settings || []).length > 0;
+      queueEverythingForMerge(!cloudHasSettings || cloudEmpty);
+      saveLocal();
+      const ok = await syncNow();
+      showMsg($('syMsg'), ok ? 'success' : 'error', ok ? 'Connected. This device now shares data with the Google Sheet.' : 'Connected but sync failed: ' + esc(LOCAL.lastError));
+    } catch (e) {
+      Object.assign(LOCAL, prev); saveLocal();
+      showMsg($('syMsg'), 'error', 'Could not connect: ' + esc(e.message || e) + '. Check the URL, the key, and that the web app access is set to Anyone.');
+    }
+    updateSyncChip(); renderSettings();
+  });
+  $('sySync').addEventListener('click', async () => { if (!syncConfigured()) { showMsg($('syMsg'), 'error', ['Connect first.']); return; } const ok = await syncNow(); showMsg($('syMsg'), ok ? 'success' : 'error', ok ? 'Synced.' : 'Sync failed: ' + esc(LOCAL.lastError)); });
+  $('syOff').addEventListener('click', async () => { if (await confirmBox('Disconnect?', 'This device will stop syncing. Its data stays here.', 'Disconnect', false)) { LOCAL.syncUrl = ''; LOCAL.syncKey = ''; LOCAL.lastError = ''; saveLocal(); updateSyncChip(); renderSettings(); } });
+  $('bkJson').addEventListener('click', () => downloadFile(`av-creation-backup-${new Date().toLocaleDateString('en-CA')}.json`, JSON.stringify({ app:'avc', version:2, savedAt:nowISO(), data:DB }, null, 1), 'application/json'));
+  $('bkCsv').addEventListener('click', exportRecordsCSV);
+  $('bkMoves').addEventListener('click', () => downloadCSV('stock-movements.csv', ['Type', 'Code', 'Qty', 'Note', 'When', 'Device'], DB.stock.map(s => [s.type, s.code, s.qty, s.note, s.at, s.device])));
+  $('bkFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()); const d = j.data || j;
+      if (!d || !Array.isArray(d.records)) throw new Error('Not an AV Creation backup file');
+      if (!await confirmBox('Restore backup?', `Add ${d.records.length} codes, ${(d.stock || []).length} stock entries and ${(d.items || []).length} items from this file? Matching entries are replaced.`, 'Restore', false)) return;
+      (d.items || []).forEach(r => applyOpLocal({ op:'upsert', table:'Items', row:r }) || QUEUE.push({ op:'upsert', table:'Items', row:r }));
+      d.records.forEach(r => applyOpLocal({ op:'upsert', table:'Records', row:r }) || QUEUE.push({ op:'upsert', table:'Records', row:r }));
+      (d.stock || []).forEach(r => applyOpLocal({ op:'upsert', table:'Stock', row:r }) || QUEUE.push({ op:'upsert', table:'Stock', row:r }));
+      Object.entries(d.settings || {}).forEach(([key, v]) => { const op = { op:'upsert', table:'Settings', row:{ key, value:JSON.stringify(v) } }; applyOpLocal(op); QUEUE.push(op); });
+      persist(); scheduleSync(); refreshAll(); showMsg($('bkMsg'), 'success', 'Backup restored.');
+    } catch (err) { showMsg($('bkMsg'), 'error', ['Could not read that file: ' + err.message]); }
+  });
+  $('stWipe').addEventListener('click', async () => {
+    if (!await confirmBox('Clear this device?', 'All codes, stock and settings stored on this device will be removed. The Google Sheet is not touched.', 'Clear')) return;
+    ['avc_data_v2', 'avc_queue_v2'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    DB = { items:DEFAULT_ITEMS.map(i => ({ ...i })), records:[], stock:[], settings:{} }; QUEUE = []; persist(); refreshAll(); toast('This device was cleared');
+    if (syncConfigured()) syncNow();
+  });
+}
+function renderSettings() {
+  if (document.activeElement !== $('stShop')) $('stShop').value = getSetting('shopName');
+  if (document.activeElement !== $('stDevice')) $('stDevice').value = LOCAL.deviceName;
+  $('stHideRates').checked = !!getSetting('hideRates');
+  if (document.activeElement !== $('stAutoLock')) $('stAutoLock').value = getSetting('autoLock');
+  if (document.activeElement !== $('lgId')) $('lgId').value = getSetting('loginId');
+  $('syncUrlField').style.display = GS_MODE ? 'none' : 'block';
+  $('syGsNote').style.display = GS_MODE ? 'block' : 'none';
+  if (document.activeElement !== $('syUrl')) $('syUrl').value = LOCAL.syncUrl;
+  if (document.activeElement !== $('syKey')) $('syKey').value = LOCAL.syncKey;
+  $('syStatus').textContent = syncConfigured()
+    ? `Status: ${LOCAL.lastError ? 'error – ' + LOCAL.lastError : 'connected'} · last sync ${LOCAL.lastSync ? fmtWhen(new Date(LOCAL.lastSync).toISOString()) : 'never'} · ${QUEUE.length} waiting · device "${LOCAL.deviceName}"`
+    : 'Status: not connected (data stays on this device).';
+}
+
+const RENDER = { dashboard:renderDashboard, generate:renderGenerate, decode:renderDecode, stock:renderStock, bulk:renderBulk, records:renderRecords,
+  labels:renderLabels, chart:renderChart, items:renderItems, tests:renderTests, ratechecks:renderRateChecks, settings:renderSettings };
+
+/* =========================================================
+   BARCODE SCANNER SUPPORT
+   A USB scanner types very fast and ends with Enter. When a
+   scan arrives while no box is focused, it goes to the Stock
+   page (if open) or to the decoder.
+   ========================================================= */
+let scanBuf = '', scanLast = 0;
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (!document.body.classList.contains('authed')) return;
+  if (tag === 'input' || tag === 'textarea' || tag === 'select' || $('modalBg').classList.contains('show')) return;
+  const t = Date.now();
+  if (t - scanLast > 60) scanBuf = '';
+  scanLast = t;
+  if (e.key === 'Enter') {
+    const code = scanBuf.toUpperCase(); scanBuf = '';
+    if (code.length >= 8) handleScan(code);
+    return;
+  }
+  if (e.key.length === 1) scanBuf += e.key;
+});
+function handleScan(code) {
+  if (currentPage === 'stock') { $('sCode').value = code; stockInfo(); $('sAuto').checked ? stockSave(1) : $('sQty').focus(); return; }
+  $('dInput').value = code; location.hash = '#decode'; if (currentPage === 'decode') decodeShow(false);
+}
+
+/* =========================================================
+   SIGN-IN
+   The ID and password are checked on this device against a
+   stored SHA-256 hash. It keeps casual users out; anyone who
+   can open the file's source can still read the coding rules.
+   ========================================================= */
+const LS_SESSION = 'avc_session_v1';
+function saveSession(hash, remember) {
+  try { sessionStorage.setItem(LS_SESSION, hash); } catch (e) {}
+  try { if (remember) localStorage.setItem(LS_SESSION, hash); else localStorage.removeItem(LS_SESSION); } catch (e) {}
+}
+function hasSession() {
+  let v = null;
+  try { v = sessionStorage.getItem(LS_SESSION) || localStorage.getItem(LS_SESSION); } catch (e) {}
+  return !!v && v === getSetting('loginHash');
+}
+let loginFails = 0, loginBlockedUntil = 0;
+function initLogin() {
+  $('loginShop').textContent = getSetting('shopName');
+  $('loginShow').addEventListener('click', () => { const t = $('loginPw').type === 'password'; $('loginPw').type = t ? 'text' : 'password'; $('loginShow').textContent = t ? 'Hide' : 'Show'; });
+  $('loginForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (Date.now() < loginBlockedUntil) { showMsg($('loginErr'), 'error', [`Too many wrong tries. Please wait ${Math.ceil((loginBlockedUntil - Date.now()) / 1000)} seconds.`]); return; }
+    const h = loginHashOf($('loginId').value, $('loginPw').value);
+    if (h !== getSetting('loginHash')) {
+      loginFails++; if (loginFails >= 5) { loginBlockedUntil = Date.now() + 30000; loginFails = 0; }
+      showMsg($('loginErr'), 'error', ['Wrong user ID or password.']); $('loginPw').select(); return;
+    }
+    loginFails = 0; saveSession(h, $('loginRemember').checked); $('loginPw').value = ''; showMsg($('loginErr'));
+    document.body.classList.add('authed'); showPage();
+  });
+  $('signOut').addEventListener('click', async () => {
+    if (!await confirmBox('Sign out?', 'You will need the user ID and password to open the app again on this device.', 'Sign out', false)) return;
+    try { sessionStorage.removeItem(LS_SESSION); localStorage.removeItem(LS_SESSION); } catch (e) {}
+    lockNow(); document.body.classList.remove('authed'); $('loginId').focus();
+  });
+  if (hasSession()) document.body.classList.add('authed'); else setTimeout(() => $('loginId').focus(), 50);
+}
+
+/* =========================================================
+   START
+   ========================================================= */
+loadAll();
+initLogin();
+buildNav();
+initGenerate(); initDecode(); initStock(); initBulk(); initRecords(); initLabels(); initChart(); initItems(); initSettings();
+$('menuBtn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+$('scrim').addEventListener('click', () => document.body.classList.remove('nav-open'));
+$('lockChip').addEventListener('click', () => isUnlocked() ? lockNow() : askPin());
+$('syncChip').addEventListener('click', () => syncConfigured() ? syncNow() : (location.hash = '#settings'));
+$('dashSyncBtn').addEventListener('click', () => syncConfigured() ? syncNow() : (location.hash = '#settings'));
+$('quickScan').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = $('quickScan').value.trim(); $('quickScan').value = ''; if (v) handleScan(v.toUpperCase()); } });
+window.addEventListener('hashchange', showPage);
+window.addEventListener('online', () => scheduleSync());
+window.addEventListener('resize', () => { if (currentPage === 'labels') renderLabelPreview(); });
+setInterval(() => { if (unlockedUntil && !isUnlocked()) lockNow(); }, 15000);
+setInterval(() => { if (syncConfigured() && document.visibilityState === 'visible') syncNow(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(); });
+updateSyncChip(); updateLockChip(); showPage();
+if (syncConfigured()) syncNow();
+}
+</script>
+</body>
+</html>
